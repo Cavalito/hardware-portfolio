@@ -18,7 +18,7 @@ Firmware do nó de E/S para o STM32G0B1CBT6, em C11, com acesso direto aos regis
 
 ## Chave DIP
 
-Chave fechada (ON) vale 1. A leitura é feita só na partida. O texto "ON=0" na placa indica o nível elétrico do pino (chave fechada liga o pino ao GND); o firmware inverte essa leitura.
+Chave fechada (ON) vale 1. A leitura é feita só na partida. É a mesma convenção escrita na placa (ON=1). No pino, a chave fechada lê 0, e o firmware inverte.
 
 | Posições | Função | Aberta | Fechada |
 |---|---|---|---|
