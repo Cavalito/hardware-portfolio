@@ -17,7 +17,7 @@ Uma pequena fonte de bancada alimentada por um carregador USB-C comum. A tensão
 | Interface | encoder com botão, OLED de 0,96", dois LEDs e console serial |
 | Placa | 4 camadas, 70 x 50 mm |
 
-A saída não tem regulação própria nem modo de corrente constante: ela entrega a tensão negociada com o carregador.
+A saída não tem regulação própria nem modo de corrente constante: ela entrega a tensão negociada com o carregador e desliga se a corrente passar do limite ajustado.
 
 ## Como funciona
 
@@ -45,6 +45,17 @@ A saída não tem regulação própria nem modo de corrente constante: ela entre
 | ![Superior](Docs/img/pcb-top.png) | ![Inferior](Docs/img/pcb-bottom.png) |
 
 Camadas, regras e verificação em [Docs/pcb.md](Docs/pcb.md).
+
+## Firmware
+
+Escrito em C11, com acesso direto aos registradores (CMSIS, sem HAL).
+
+- Encoder para escolher a tensão, ajustar o limite de corrente e ligar ou desligar a saída.
+- Display com tensão, corrente, potência, limite e estado, e console serial.
+- A saída só liga com a tensão conferida e o corte por sobrecorrente programado.
+- Desliga por sobrecorrente, subtensão, sobretensão, corrente reversa ou falha de medição.
+
+Ocupa 9200 bytes de flash (14 %) e 2856 bytes de RAM (35 %). Compila sem avisos e a lógica sem hardware passou em 92 verificações. Uso, gravação e limitações em [Firmware/README.md](Firmware/README.md).
 
 ## Pastas
 
