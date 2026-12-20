@@ -1,0 +1,41 @@
+﻿Designador;Qtd;Valor;Descrição;Fabricante;Código do fabricante;Footprint pretendido;Datasheet;Montar;Situação do código
+C1, C4, C5, C8, C9, C11, C12, C13, C14, C16;10;100nF 50V;Capacitor cerâmico 100nF 50V X7R 0603;Murata;GRM188R71H104KA93D;CAP 0603_1608;;Sim;confirmar codigo no distribuidor
+C2, C15, C17;3;1uF 50V;Capacitor cerâmico 1uF 50V X5R 0603;Murata;GRM188R61H105KAALD;CAP 0603_1608;;Sim;confirmar codigo no distribuidor
+C3, C10;2;10uF 50V;Capacitor cerâmico 10uF 50V X5R 1206;Murata;GRM31CR61H106KA12L;CAP 1206_3216;;Sim;confirmar codigo no distribuidor
+C6, C7;2;22uF 10V;Capacitor cerâmico 22uF 10V X5R 0805;Murata;GRM21BR61A226ME44L;CAP 0805_2012;;Sim;confirmar codigo no distribuidor
+C18, C19, C20;3;10nF 50V;Capacitor cerâmico 10nF 50V X7R 0603;Murata;GRM188R71H103KA01D;CAP 0603_1608;;Sim;confirmar codigo no distribuidor
+D1, D6;2;SMBJ22A;TVS 600 W Vwm 22 V Vc 35,5 V;Vishay;SMBJ22A-E3/52;DO-214AA_SMB;SMBJ22A.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+D2;1;TPD2E2U06;Proteção ESD 2 canais 5,5 V;Texas Instruments;TPD2E2U06DCKR;SC-70-3_DCK;TPD2E2U06.pdf;Sim;codigo consta no datasheet
+D3, D7;2;LED verde;LED verde 0603;Lite-On;LTST-C190GKT;LED 0603_1608;;Sim;confirmar codigo no distribuidor
+D4;1;BZT52C12;Zener 12 V 500 mW: limita Vgs;Diodes Inc.;BZT52C12-7-F;SOD-123;BZT52C12.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+D5;1;BAT54;Schottky 30 V: ALERT desliga a saída;Diodes Inc.;BAT54-7-F;SOT-23-3;BAT54.pdf;Sim;codigo consta no datasheet
+D8;1;LED vermelho;LED vermelho 0603;Lite-On;LTST-C190KRKT;LED 0603_1608;;Sim;confirmar codigo no distribuidor
+F1;1;5A 63V;Fusível rápido C1F 5 A 63 Vdc 1206;Bel Fuse;0685F5000-01;FUSE 1206_3216;Bel_C1F_0685F.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+J1;1;TYPE-C-31-M-12;Receptáculo USB-C 16P;HRO (Korean Hroparts);TYPE-C-31-M-12;TYPE-C-31-M-12;TYPE-C-31-M-12.pdf;Sim;conferir no desenho do fabricante
+J2;1;FTSH-105-01-L-DV-K;Conector SWD Cortex 10 pinos 1,27 mm;Samtec;FTSH-105-01-L-DV-K;HDR_2x05_P1.27mm_FTSH;FTSH.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+J3;1;UART;Barra de pinos 1x3 2,54 mm (UART de depuração);Samtec;TSW-103-07-G-S;HDR_1x03_P2.54mm;;Sim;confirmar codigo no distribuidor
+J4;1;SAÍDA 5-20 V;Borne de parafuso 2 vias 5,08 mm;Same Sky (CUI);TB007-508-02BE;TB_1x02_P5.08mm;TB007-508.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+J5;1;OLED 0,96 pol. I2C;Módulo OLED 0,96 pol. I2C 0x3C, ordem GND VCC SCL SDA;Generico;Modulo SSD1306 128x64 4 pinos;OLED_0.96in_1x04_P2.54mm;SSD1306.pdf;Sim;generico: conferir ordem dos pinos
+L1;1;3.3uH;Indutor blindado 3,3 uH Isat 4,0 A Irms 3,5 A;Bourns;SRP4020TA-3R3M;IND SRP4020TA;SRP4020TA.pdf;Sim;codigo consta no datasheet
+Q1, Q2;2;AO4485;MOSFET P -40 V, 20 mOhm máx. a Vgs -4,5 V;Alpha & Omega;AO4485;SOIC-8_3.9x4.9mm_P1.27mm;AO4485.pdf;Sim;codigo consta no datasheet
+Q3;1;BSS138;MOSFET N 50 V nível lógico;onsemi;BSS138;SOT-23-3;BSS138.pdf;Sim;codigo consta no datasheet
+R1;1;1k 0,75W;Resistor 1k 1% 0,75 W 1206 (alta potência);Vishay;CRCW12061K00FKEAHP;RES 1206_3216;CRCW-HP.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+R2, R3, R11, R14, R17, R25, R26, R27, R28, R29, R30;11;10k 1%;Resistor 10k 1% 0603;Yageo;RC0603FR-0710KL;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+R4, R7, R10, R15, R31, R32;6;1k 1%;Resistor 1k 1% 0603;Yageo;RC0603FR-071KL;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+R5, R6;2;47k 1%;Resistor 47k 1% 0603;Yageo;RC0603FR-0747KL;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+R8, R9, R16, R22;4;100k 1%;Resistor 100k 1% 0603;Yageo;RC0603FR-07100KL;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+R12, R13, R23;3;4.7k 1%;Resistor 4.7k 1% 0603;Yageo;RC0603FR-074K7L;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+R18, R19;2;10R 1%;Resistor 10R 1% 0603;Yageo;RC0603FR-0710RL;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+R20, R24;2;22k 1%;Resistor 22k 1% 0603;Yageo;RC0603FR-0722KL;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+R21;1;2.2k 1%;Resistor 2.2k 1% 0603;Yageo;RC0603FR-072K2L;RES 0603_1608;;Sim;confirmar codigo no distribuidor
+RS1;1;10m 1% 1W;Shunt de 4 terminais 10 mOhm 1% 1 W;Vishay Dale;WSK2512R0100FEA;WSK2512_4T;WSK2512.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+SW1;1;RESET;Chave tátil 6x6 mm;Omron;B3F-1000;SW_B3F-1000;B3F.pdf;Sim;codigo consta no datasheet
+SW2;1;BOOT;Chave tátil 6x6 mm;Omron;B3F-1000;SW_B3F-1000;B3F.pdf;Sim;codigo consta no datasheet
+SW3;1;PEC11R-4215F-S0024;Encoder 24 pulsos com botão;Bourns;PEC11R-4215F-S0024;ENC_PEC11R-4xxxF-S;PEC11R.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+TP1;1;VBUS;Ponto de teste (pad no cobre);;;TP_D1.0mm;;Nao;nao se aplica
+TP2;1;+3V3;Ponto de teste (pad no cobre);;;TP_D1.0mm;;Nao;nao se aplica
+TP3;1;GND;Ponto de teste (pad no cobre);;;TP_D1.0mm;;Nao;nao se aplica
+U1;1;CH224K;Controlador USB PD sink;WCH;CH224K;ESSOP-10_3.9x4.9mm_P1.0mm_EP;CH224K.pdf;Sim;codigo consta no datasheet
+U2;1;AP63203WU-7;Buck síncrono 3,3 V 2 A, entrada 3,8-32 V;Diodes Inc.;AP63203WU-7;TSOT-26;AP63203.pdf;Sim;codigo consta no datasheet
+U3;1;STM32G031K8T6;MCU Cortex-M0+ 64 MHz 64 KB;STMicroelectronics;STM32G031K8T6;LQFP-32_7x7mm_P0.8mm;STM32G031K8T6.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+U4;1;INA226AIDGSR;Monitor de corrente, tensão e potência I2C;Texas Instruments;INA226AIDGSR;VSSOP-10_DGS;INA226.pdf;Sim;codigo consta no datasheet

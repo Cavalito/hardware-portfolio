@@ -1,0 +1,65 @@
+# Fonte de bancada USB-C PD
+
+Uma pequena fonte de bancada alimentada por um carregador USB-C comum. A tensão é escolhida no encoder, o display mostra tensão e corrente, e a saída só liga por comando.
+
+> *USB-C Power Delivery bench supply: 5 to 20 V, up to 3 A. A CH224K negotiates the voltage, an INA226 measures voltage and current, and back-to-back P-channel MOSFETs switch the output under control of an STM32G031. 4-layer, 70 x 50 mm board. Prototype not yet built.*
+
+![Vista 3D da placa](Docs/img/pcb-3d.png)
+
+## Características
+
+| Item | Valor de projeto |
+|---|---|
+| Tensões | 5, 9, 12, 15 e 20 V, conforme o carregador oferecer |
+| Corrente | até 3 A (60 W), limitada também pelo carregador e pelo cabo |
+| Medição | INA226 com shunt de 10 mΩ e 4 terminais |
+| Proteção | fusível, TVS na entrada e na saída, corte por sobrecorrente |
+| Interface | encoder com botão, OLED de 0,96", dois LEDs e console serial |
+| Placa | 4 camadas, 70 x 50 mm |
+
+A saída não tem regulação própria nem modo de corrente constante: ela entrega a tensão negociada com o carregador.
+
+## Como funciona
+
+![Arquitetura](Docs/img/sch-1-architecture.png)
+
+1. O CH224K pede a tensão ao carregador, conforme os pinos comandados pelo STM32.
+2. O STM32 confere a tensão recebida antes de permitir a saída.
+3. O INA226 mede pelo shunt e aciona um alerta em caso de sobrecorrente.
+4. Dois MOSFETs em contraposição ligam a saída e bloqueiam corrente nos dois sentidos quando desligados.
+
+## Esquemático
+
+[PDF completo](Docs/schematic.pdf)
+
+| Folha | Conteúdo |
+|---|---|
+| [Power Supplies](Docs/img/sch-2-power-supplies.png) | entrada USB-C, CH224K, buck de 3,3 V, medição e chave de saída |
+| [Microcontroller](Docs/img/sch-3-microcontroller.png) | STM32G031, reset, boot, gravação e console |
+| [User Interface](Docs/img/sch-4-user-interface.png) | encoder, display e LEDs |
+
+## Placa
+
+| Face superior | Face inferior |
+|---|---|
+| ![Superior](Docs/img/pcb-top.png) | ![Inferior](Docs/img/pcb-bottom.png) |
+
+Camadas, regras e verificação em [Docs/pcb.md](Docs/pcb.md).
+
+## Pastas
+
+| Pasta | Conteúdo |
+|---|---|
+| [Hardware](Hardware) | projeto `USB_PD_Bench.PrjPcb`, bibliotecas, [BOM](Hardware/BOM.csv) e [arquivos de fabricação](Hardware/Fabrication) |
+| [Firmware](Firmware) | código do STM32, com instruções de uso, compilação e gravação |
+| [Docs](Docs) | [decisões e cálculos](Docs/design-notes.md), [PCB](Docs/pcb.md) e [verificação do esquemático](Docs/schematic-verification.md) |
+| [Datasheets](Datasheets) | documentos dos componentes |
+
+## Situação e próximos passos
+
+Esquemático, placa e firmware estão prontos no computador. **Nada foi fabricado nem testado em bancada.** A conferir no primeiro protótipo:
+
+- nível de CFG1 e tensão no pino VBUS do CH224K com 20 V;
+- tempo real do corte por sobrecorrente;
+- temperatura dos MOSFETs e do shunt a 3 A;
+- partida com cargas capacitivas, porque não há partida suave.

@@ -1,0 +1,25 @@
+# Datasheets
+
+Documentos dos fabricantes usados no projeto. Os direitos pertencem aos respectivos fabricantes.
+
+- [AO4485](AO4485.pdf)
+- [AP63203](AP63203.pdf)
+- [B3F](B3F.pdf)
+- [BAT54](BAT54.pdf)
+- [BSS138](BSS138.pdf)
+- [BZT52C12](BZT52C12.pdf)
+- [Bel C1F 0685F](Bel_C1F_0685F.pdf)
+- [CH224K](CH224K.pdf)
+- [CH224K v1F](CH224K_v1F.pdf)
+- [CRCW-HP](CRCW-HP.pdf)
+- [FTSH](FTSH.pdf)
+- [INA226](INA226.pdf)
+- [PEC11R](PEC11R.pdf)
+- [SMBJ22A](SMBJ22A.pdf)
+- [SRP4020TA](SRP4020TA.pdf)
+- [SSD1306](SSD1306.pdf)
+- [STM32G031K8T6](STM32G031K8T6.pdf)
+- [TB007-508](TB007-508.pdf)
+- [TPD2E2U06](TPD2E2U06.pdf)
+- [TYPE-C-31-M-12](TYPE-C-31-M-12.pdf)
+- [WSK2512](WSK2512.pdf)
