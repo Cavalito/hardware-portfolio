@@ -1,0 +1,11 @@
+* text=auto
+*.SchDoc binary
+*.PcbDoc binary
+*.SchLib binary
+*.PcbLib binary
+*.PrjPcb -text
+*.OutJob -text
+*.pdf binary
+*.png binary
+*.step binary
+**/Fabrication/* -text

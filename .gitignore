@@ -1,0 +1,22 @@
+# Altium
+History/
+__Previews/
+Project Logs*/
+Project Outputs*/
+*.PrjPcbStructure
+*.PrjPcb.user
+*Preview
+*.~*
+
+# Firmware
+build/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
