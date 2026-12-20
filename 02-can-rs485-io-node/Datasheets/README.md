@@ -1,0 +1,28 @@
+# Datasheets
+
+Documentos dos fabricantes usados no projeto. Os direitos pertencem aos respectivos fabricantes.
+
+- [Abracon ABM8G](Abracon_ABM8G.pdf)
+- [Bourns SRN6045TA](Bourns_SRN6045TA.pdf)
+- [CTS 219-DIP](CTS_219-DIP.pdf)
+- [CUI TB002-500](CUI_TB002-500.pdf)
+- [Diodes 1N4148W](Diodes_1N4148W.pdf)
+- [Diodes BZT52C](Diodes_BZT52C.pdf)
+- [ESwitch TL3342](ESwitch_TL3342.pdf)
+- [Kingbright APT1608SGC](Kingbright_APT1608SGC.pdf)
+- [Kingbright APT1608SURCK](Kingbright_APT1608SURCK.pdf)
+- [Kingbright APT1608SYCK](Kingbright_APT1608SYCK.pdf)
+- [Littelfuse 451-453](Littelfuse_451-453.pdf)
+- [Nichicon UCD](Nichicon_UCD.pdf)
+- [ST STM32G0B1xB](ST_STM32G0B1xB.pdf)
+- [Samtec FTSH-SMT](Samtec_FTSH-SMT.pdf)
+- [Samtec TSW](Samtec_TSW.pdf)
+- [TI DRV8803](TI_DRV8803.pdf)
+- [TI ESD2CANFD36-Q1](TI_ESD2CANFD36-Q1.pdf)
+- [TI LMR36506](TI_LMR36506.pdf)
+- [TI TCAN3413](TI_TCAN3413.pdf)
+- [TI THVD2410](TI_THVD2410.pdf)
+- [Vishay SMCJ](Vishay_SMCJ.pdf)
+- [Vishay SUD50P10-43L](Vishay_SUD50P10-43L.pdf)
+- [Vishay TCMT4100](Vishay_TCMT4100.pdf)
+- [onsemi MMSZ4678](onsemi_MMSZ4678.pdf)
