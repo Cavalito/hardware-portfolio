@@ -14,7 +14,7 @@ Links para os documentos dos fabricantes usados no projeto. Os PDFs não são re
 | AO3401A | Q1, Q2 | [AOS AO3401A](https://www.aosmd.com/res/datasheets/AO3401A.pdf) |
 | AO3400A | Q3 | [AOS AO3400A](https://www.aosmd.com/res/datasheets/AO3400A.pdf) |
 | USBLC6-2SC6 | D1 | [ST USBLC6-2](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) |
-| TYPE-C-31-M-12 | J1 | [TYPE-C-31-M-12 (LCSC)](https://www.lcsc.com/product-detail/C2765186.html) |
+| TYPE-C-31-M-12 | J1 | [TYPE-C-31-M-12 (LCSC)](https://www.lcsc.com/product-detail/C165948.html) |
 | TL3342 | SW1, SW2 | [E-Switch TL3342](https://sten-eswitch-13110800-production.s3.amazonaws.com/system/asset/product_line/data_sheet/165/TL3342.pdf) |
 
 Sem link: SM712 (D8), SS34 (D3 e D7), B5819WS (D2), U.FL-R-SMT-1 (J4) e os conectores JST (J2 e J8). Confira esses com o fabricante escolhido antes de comprar.
