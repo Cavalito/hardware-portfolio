@@ -6,7 +6,7 @@
 #include "cn_payload.h"
 
 #ifndef CAMPONODE_FW_VERSION
-#define CAMPONODE_FW_VERSION "1.0.0"
+#define CAMPONODE_FW_VERSION "1.0.1"
 #endif
 
 typedef struct {

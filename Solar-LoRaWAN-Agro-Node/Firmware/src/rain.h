@@ -6,7 +6,9 @@
 
 void rain_init(bool woke_by_rain);
 uint32_t rain_total(void);
-/* basculadas desde o ultimo uplink; commit=true zera a contagem do intervalo */
-uint32_t rain_take_interval(bool commit);
+/* basculadas ainda nao confirmadas pelo servidor */
+uint32_t rain_pending(void);
+/* desconta as basculadas que o servidor confirmou; as que cairam durante o envio continuam pendentes */
+void rain_commit(uint32_t tips);
 /* prepara o wake por GPIO; false se o contato esta preso em 0 (wake desativado neste ciclo) */
 bool rain_arm_wakeup(void);

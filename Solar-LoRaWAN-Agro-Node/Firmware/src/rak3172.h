@@ -19,7 +19,11 @@ int rak_apply_config(const cn_config_t *c, bool force);
 bool rak_is_joined(void);
 bool rak_join(int timeout_ms);
 
-/* envia e espera o fim das janelas RX. rx->len > 0 se veio downlink */
+/* liga ou desliga a confirmacao do servidor; so escreve no modulo quando muda */
+bool rak_set_confirmed(bool on);
+
+/* envia e espera o fim das janelas RX. rx->len > 0 se veio downlink.
+ * Com confirmed, RAK_TX_OK significa que o servidor confirmou */
 typedef enum { RAK_TX_OK, RAK_TX_FAIL, RAK_TX_NOT_JOINED, RAK_TX_ERROR } rak_tx_t;
 rak_tx_t rak_send(uint8_t port, const uint8_t *data, size_t len, bool confirmed, cn_rx_t *rx, int timeout_ms);
 

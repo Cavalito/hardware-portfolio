@@ -26,8 +26,9 @@ typedef enum {
     CN_EVT_ERROR,      /* AT_ERROR, AT_PARAM_ERROR, AT_BUSY_ERROR, ... */
     CN_EVT_JOINED,
     CN_EVT_JOIN_FAIL,
-    CN_EVT_TX_DONE,    /* +EVT:TX_DONE ou SEND_CONFIRMED_OK */
+    CN_EVT_TX_DONE,    /* +EVT:TX_DONE: transmitido, sem garantia de entrega */
     CN_EVT_TX_FAIL,    /* SEND_CONFIRMED_FAILED */
+    CN_EVT_TX_ACK,     /* SEND_CONFIRMED_OK: o servidor confirmou */
     CN_EVT_RX,         /* downlink com dados */
     CN_EVT_RX_META,    /* +EVT:RX_1/RX_2 sem dados (RSSI/SNR) */
 } cn_evt_t;

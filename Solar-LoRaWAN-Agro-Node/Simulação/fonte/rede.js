@@ -64,7 +64,7 @@ class No {
   /* filtro da placa: 10 kΩ + 1 kΩ e 100 nF. Sobe em ~1,5 ms e desce em ~0,2 ms até o nível que o ESP32-C3 reconhece */
   fio(v) {
     const alvo = (f) => f ? [3.3, 1100] : [0.3, 91], q = (this.rc = this.rc || { u: 3.3, t: 0, f: 1 }), [a, k] = alvo(q.f); q.u = a + (q.u - a) * Math.exp(-(this.t - q.t) / k); q.t = this.t; q.f = v; const id = q.id = (q.id || 0) + 1, [A, K] = alvo(v), lim = v ? 2.475 : 0.825;
-    const falta = v ? q.u >= lim ? 0 : K * Math.log((A - q.u) / (A - lim)) : q.u <= lim ? 0 : K * Math.log((q.u - A) / (lim - A)); this.em(this.t + falta, () => { if (q.id !== id) return; const antes = this.contato; this.contato = v; if (antes && !v) { if (this.c.on) this.c.interrompe(); else if (this.estado === 'dormindo' && this.despG) this.acorda(128); } });
+    const falta = v ? q.u >= lim ? 0 : K * Math.log((A - q.u) / (A - lim)) : q.u <= lim ? 0 : K * Math.log((q.u - A) / (lim - A)); this.em(this.t + falta, () => { if (q.id !== id) return; const antes = this.contato; this.contato = v; if (antes === v) return; if (this.c.on) this.c.interrompe(v); else if (!v && this.estado === 'dormindo' && this.despG) this.acorda(128); });
   }
   /* ---- seriais ---- */
   serial(p, b, u) {
@@ -97,7 +97,7 @@ class No {
     this.em(this.t + atraso, () => {
       this.gasta(); r.tx = true; const x = this.rede.envia(this, { ...q, sf, t: this.t, fim: this.t + noAr(sf, q.bytes) });
       this.em(x.fim, () => {
-        this.gasta(); r.tx = false; const D = this.rede.recebeu(x), jan = q.tipo === 'join' ? 5 : 1, abre = (t, dur) => { this.em(t, () => { this.gasta(); r.rx = true; }); this.em(t + dur, () => { this.gasta(); r.rx = false; }); };
+        this.gasta(); r.tx = false; const D = this.rede.semResposta ? (this.rede.recebeu(x), null) : this.rede.recebeu(x), jan = q.tipo === 'join' ? 5 : 1, abre = (t, dur) => { this.em(t, () => { this.gasta(); r.rx = true; }); this.em(t + dur, () => { this.gasta(); r.rx = false; }); };
         if (D) { const t1 = x.fim + jan * S, dur = noAr(sf, D.bytes, 500000); abre(t1, dur); this.em(t1, () => this.rede.desce(this, D, dur)); this.em(t1 + dur, () => { r.ocupado = false; if (D.dr != null) r.dr = D.dr; if (q.tipo === 'join') { r.junto = true; this.diz('+EVT:JOINED'); return; } if (D.d) this.diz('+EVT:RX_1:' + Math.round(x.rssi) + ':' + Math.round(x.snr) + ':UNICAST:' + D.porta + ':' + hexa(D.d)); this.diz(q.cfm ? '+EVT:SEND_CONFIRMED_OK' : '+EVT:TX_DONE', 3000); }); } else { abre(x.fim + jan * S, 40000); abre(x.fim + (jan + 1) * S, 60000); this.em(x.fim + (jan + 1) * S + 80000, () => { r.ocupado = false; this.diz(q.tipo === 'join' ? '+EVT:JOIN_FAILED_RX_TIMEOUT' : q.cfm ? '+EVT:SEND_CONFIRMED_FAILED(0)' : '+EVT:TX_DONE'); }); }
       });
     });

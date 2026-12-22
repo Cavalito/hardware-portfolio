@@ -7,12 +7,14 @@
 #include "freertos/task.h"
 #include "driver/uart.h"
 #include "esp_log.h"
+#include "esp_attr.h"
 
 static const char *TAG = "rak3172";
 #define RAK_UART UART_NUM_0
 #define RAK_LINE_MAX 160
 
 static int s_rssi, s_snr;
+static RTC_DATA_ATTR int8_t s_cfm = -1; /* AT+CFM que esta no modulo; -1 = desconhecido */
 static cn_rx_t s_pending_rx; /* downlink visto fora de rak_send */
 static bool s_has_pending_rx;
 static int s_last_evt;      /* evento assincrono visto durante rak_cmd */
@@ -146,6 +148,14 @@ static uint32_t lora_hash(const cn_config_t *c, bool join_only)
     return h ? h : 1;
 }
 
+bool rak_set_confirmed(bool on)
+{
+    if (s_cfm == (int8_t)on) return true;
+    bool ok = rak_cmd(on ? "AT+CFM=1" : "AT+CFM=0", NULL, 0, 1000);
+    s_cfm = ok ? (int8_t)on : -1;
+    return ok;
+}
+
 int rak_apply_config(const cn_config_t *c, bool force)
 {
     uint32_t h = lora_hash(c, false);
@@ -179,8 +189,8 @@ int rak_apply_config(const cn_config_t *c, bool force)
     ok &= rak_cmd(cmd, NULL, 0, 1000);
     snprintf(cmd, sizeof(cmd), "AT+DR=%d", c->dr);
     ok &= rak_cmd(cmd, NULL, 0, 1000);
-    snprintf(cmd, sizeof(cmd), "AT+CFM=%d", c->confirmed);
-    ok &= rak_cmd(cmd, NULL, 0, 1000);
+    s_cfm = -1;
+    ok &= rak_set_confirmed(c->confirmed);
     rak_cmd("AT+LPM=1", NULL, 0, 1000); /* sono automatico do modulo entre comandos */
     if (!ok) {
         ESP_LOGE(TAG, "falha ao configurar o RAK3172");
@@ -250,11 +260,14 @@ rak_tx_t rak_send(uint8_t port, const uint8_t *data, size_t len, bool confirmed,
         if (!rak_is_joined()) return RAK_TX_NOT_JOINED;
         return RAK_TX_ERROR;
     }
-    cn_evt_t e = wait_evt((1u << CN_EVT_TX_DONE) | (1u << CN_EVT_TX_FAIL), timeout_ms, rx);
-    /* o downlink chega antes do TX_DONE; guarda o que tiver aparecido */
+    /* com confirmacao pedida, so TX_DONE nao basta: espera a resposta do servidor */
+    uint32_t mask = (1u << CN_EVT_TX_ACK) | (1u << CN_EVT_TX_FAIL);
+    if (!confirmed) mask |= 1u << CN_EVT_TX_DONE;
+    cn_evt_t e = wait_evt(mask, timeout_ms, rx);
+    /* o downlink chega antes do evento final; guarda o que tiver aparecido */
     if (rx && rx->len == 0 && s_has_pending_rx) *rx = s_pending_rx;
     s_has_pending_rx = false;
-    if (e == CN_EVT_TX_DONE) return RAK_TX_OK;
+    if (e == CN_EVT_TX_DONE || e == CN_EVT_TX_ACK) return RAK_TX_OK;
     return confirmed ? RAK_TX_FAIL : (e == CN_EVT_NONE ? RAK_TX_ERROR : RAK_TX_FAIL);
 }
 

@@ -87,8 +87,8 @@ class Chip {
       this.placa.passo();
     }
   }
-  interrompe() { /* borda no pluviômetro com a rotina de interrupção instalada */
-    if (!this.on || !this.isr) return; const x = new Int32Array(32), v = [this.x, this.pc, this.para, this.cur]; x[2] = this.pilhaIsr = this.pilhaIsr && this.pilhaT === this.t0 ? this.pilhaIsr : (this.pilhaT = this.t0, this.aloca(1024) + 1000 & ~15); x[1] = RETORNO; x[3] = this.P.simb.gp; x[10] = this.isr[1];
+  interrompe(sobe) { /* borda no pluviômetro; bordas: 1 subida, 2 descida, 3 ambas */
+    if (!this.on || !this.isr || !(this.bordas & (sobe ? 1 : 2))) return; const x = new Int32Array(32), v = [this.x, this.pc, this.para, this.cur]; x[2] = this.pilhaIsr = this.pilhaIsr && this.pilhaT === this.t0 ? this.pilhaIsr : (this.pilhaT = this.t0, this.aloca(1024) + 1000 & ~15); x[1] = RETORNO; x[3] = this.P.simb.gp; x[10] = this.isr[1];
     this.x = x; this.pc = this.isr[0]; this.para = false; this.exec(); [this.x, this.pc, this.para, this.cur] = v;
   }
   exec() {
@@ -152,7 +152,7 @@ const TROCA = {
   /* ---- conversor analógico ---- */
   adc_oneshot_new_unit(x, c, h) { this.w32(h, 1); return 0; }, adc_oneshot_config_channel: () => 0, adc_cali_create_scheme_curve_fitting(x, c, h) { this.w32(h, 1); return 0; }, adc_oneshot_read(x, h, canal, o) { this.t += 40; this.w32(o, Math.round(Math.max(0, Math.min(2500, this.placa.analogico(canal))) / 2500 * 4095)); return 0; }, adc_cali_raw_to_voltage(x, h, raw, o) { this.w32(o, Math.round(raw * 2500 / 4095)); return 0; },
   /* ---- pinos ---- */
-  gpio_get_level(x, p) { return this.placa.le(p); }, gpio_hold_dis: () => 0, gpio_hold_en: () => 0, gpio_reset_pin(x, p) { this.placa.pino(p, 'dir', 0); return 0; }, gpio_set_direction(x, p, d) { this.placa.pino(p, 'dir', d & 2 ? 1 : 0); return 0; }, gpio_set_level(x, p, v) { this.placa.pino(p, 'v', v ? 1 : 0); return 0; }, gpio_set_pull_mode: () => 0, gpio_set_intr_type: () => 0, gpio_install_isr_service: () => 0, gpio_isr_handler_add(x, p, f, a) { this.isr = [f, a]; return 0; }, gpio_isr_handler_remove() { this.isr = null; return 0; },
+  gpio_get_level(x, p) { return this.placa.le(p); }, gpio_hold_dis: () => 0, gpio_hold_en: () => 0, gpio_reset_pin(x, p) { this.placa.pino(p, 'dir', 0); return 0; }, gpio_set_direction(x, p, d) { this.placa.pino(p, 'dir', d & 2 ? 1 : 0); return 0; }, gpio_set_level(x, p, v) { this.placa.pino(p, 'v', v ? 1 : 0); return 0; }, gpio_set_pull_mode: () => 0, gpio_set_intr_type(x, p, t) { this.bordas = t; return 0; }, gpio_install_isr_service: () => 0, gpio_isr_handler_add(x, p, f, a) { this.isr = [f, a]; return 0; }, gpio_isr_handler_remove() { this.isr = null; return 0; },
   /* ---- tempo e sono ---- */
   esp_timer_get_time() { this.r64(BigInt(Math.floor(this.t - this.t0))); }, gettimeofday(x, tv) { const s = BigInt(Math.floor(this.t / S)); this.w32(tv, Number(BigInt.asIntN(32, s))); this.w32(tv + 4, Number(s >> 32n)); this.w32(tv + 8, Math.floor(this.t % S)); return 0; }, esp_rom_delay_us(x, u) { this.t += u; },
   esp_sleep_get_wakeup_causes() { return this.causa; }, esp_reset_reason() { return this.motivo; }, esp_sleep_enable_timer_wakeup() { this.despT = Number(this.i64(10)); return 0; }, esp_sleep_enable_gpio_wakeup_on_hp_periph_powerdown() { this.despG = true; return 0; },

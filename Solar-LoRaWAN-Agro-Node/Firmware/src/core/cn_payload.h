@@ -49,6 +49,7 @@ typedef struct {
 
     bool rain_ok;
     uint32_t rain_um; /* micrometros no intervalo */
+    uint32_t rain_tips; /* basculadas que formam rain_um */
 
     bool modbus_tried, modbus_ok;
     uint8_t modbus_preset;

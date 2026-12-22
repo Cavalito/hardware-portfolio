@@ -11,7 +11,7 @@ O decoder pronto está em `decoder/camponode_decoder.js` e serve para TTN v3 e C
 | 2–3 | bateria | mV (u16) |
 | se flag b0 | temperatura do ar (i16), umidade do ar (u16) | 0,01 °C / 0,01 % |
 | se flag b1 | umidade do solo, sensor capacitivo (u16), leitura crua (u16) | 0,1 % / mV |
-| se flag b2 | chuva desde o último uplink entregue (u16) | 0,01 mm |
+| se flag b2 | chuva desde o último uplink confirmado (u16) | 0,01 mm |
 | se flag b3 | preset (u8), n (u8), n registradores Modbus (u16 cada) | crus |
 
 **Flags**
@@ -23,7 +23,7 @@ O decoder pronto está em `decoder/camponode_decoder.js` e serve para TTN v3 e C
 - b5: bateria baixa (a sonda de 12 V não foi ligada)
 - b6: bateria crítica (o intervalo fica ×4)
 
-**Chuva.** Se um uplink falhar, a chuva continua acumulando e vai no próximo envio que der certo.
+**Chuva.** Quando há chuva a enviar, o uplink é confirmado, mesmo com `confirmed` desligado. Sem a confirmação do servidor, a chuva continua acumulando e vai no próximo envio. Se só a confirmação se perder, essa chuva pode ser somada duas vezes.
 
 **Preset 1 (sonda de solo 7 em 1).** Registradores 0x0000 a 0x0006. A ordem varia entre fabricantes: confira o manual da sonda.
 

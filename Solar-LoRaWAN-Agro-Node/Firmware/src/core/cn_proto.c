@@ -113,7 +113,8 @@ cn_evt_t cn_at_classify(const char *line, cn_rx_t *rx)
     const char *e = line + 5;
     if (starts(e, "JOINED")) return CN_EVT_JOINED;
     if (starts(e, "JOIN_FAILED") || starts(e, "JOIN FAILED")) return CN_EVT_JOIN_FAIL;
-    if (starts(e, "TX_DONE") || starts(e, "SEND_CONFIRMED_OK")) return CN_EVT_TX_DONE;
+    if (starts(e, "TX_DONE")) return CN_EVT_TX_DONE;
+    if (starts(e, "SEND_CONFIRMED_OK")) return CN_EVT_TX_ACK;
     if (starts(e, "SEND_CONFIRMED_FAILED")) return CN_EVT_TX_FAIL;
     if (starts(e, "RX_1") || starts(e, "RX_2") || starts(e, "RX_B") || starts(e, "RX_C")) {
         /* formato novo: RX_1:<rssi>:<snr>:UNICAST:<porta>:<hex> */

@@ -25,13 +25,15 @@ A página traz uma legenda com o significado de cada sigla.
 
 ## Resultados
 
-Os 38 cenários automáticos rodaram como esperado. Três comportamentos do firmware merecem correção:
+Os 42 cenários automáticos rodaram como esperado com o firmware 1.0.1. A simulação revelou três falhas na contagem de chuva da versão 1.0.0, corrigidas na 1.0.1:
 
-| Situação | O que acontece |
-|---|---|
-| Basculada entre a medição e o fim do envio | não chega ao servidor |
-| Envio comum com o gateway fora do ar | a chuva do período se perde; com envio confirmado, é guardada |
-| Contato do pluviômetro que repica por cerca de 3 ms ao abrir | pode contar em dobro; repiques curtos são filtrados pela placa |
+| Situação | 1.0.0 | 1.0.1 |
+|---|---|---|
+| Basculada entre a medição e o fim do envio | não chegava ao servidor | vai no envio seguinte |
+| Gateway fora do ar, com envio comum | a chuva do período se perdia | fica guardada até o servidor confirmar |
+| Contato do pluviômetro que repica por cerca de 3 ms ao abrir | podia contar em dobro | conta uma vez |
+
+Se o servidor receber a mensagem e só a confirmação se perder, a chuva daquele envio pode ser somada duas vezes.
 
 Para repetir, abra o console do navegador na página e execute `rodarCenarios()`.
 

@@ -9,7 +9,7 @@ Faça na ordem. Cada etapa só depende das anteriores. Use uma fonte com limite 
 
 ## 2. Gravação e console
 1. Grave o firmware (README, passo 1).
-2. `pio device monitor` ou qualquer terminal a 115200: deve aparecer `CampoNode fw 1.0.0` e o prompt `>`.
+2. `pio device monitor` ou qualquer terminal a 115200: deve aparecer `CampoNode fw 1.0.1` e o prompt `>`.
 3. `status`: confira `vbat_mv` com o multímetro (erro aceitável ±50 mV; o divisor é 470k/470k).
 4. Mostrando `rak: "sem resposta"`:
    - Confira a UART: TXD0/IO21 vai para o RX do RAK e RXD0/IO20 para o TX.

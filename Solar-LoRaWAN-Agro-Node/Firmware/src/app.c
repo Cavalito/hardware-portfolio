@@ -51,7 +51,8 @@ void app_measure(cn_measure_t *m)
 
     if (c->rain_en) {
         m->rain_ok = true;
-        m->rain_um = rain_take_interval(false) * (uint32_t)c->rain_um_per_tip;
+        m->rain_tips = rain_pending();
+        m->rain_um = m->rain_tips * (uint32_t)c->rain_um_per_tip;
     }
     ESP_LOGI(TAG, "bat %u mV | ar %s %.2f C %.2f %% | solo %s %.1f %% (%u mV) | chuva %.2f mm | sonda %s",
              m->vbat_mv, m->sht_ok ? "ok" : "--", m->air_temp_c100 / 100.0, m->air_rh_c100 / 100.0,
@@ -132,17 +133,20 @@ void app_cycle(bool send_status_first)
         uint8_t buf[64];
         size_t n = cn_payload_encode(&m, buf, sizeof(buf));
         cn_rx_t rx;
-        rak_tx_t r = rak_send(g_app.cfg.port, buf, n, g_app.cfg.confirmed, &rx, 15000);
+        /* com chuva a entregar, pede confirmacao mesmo que ela esteja desligada na configuracao */
+        bool ack = g_app.cfg.confirmed || m.rain_tips;
+        if (!rak_set_confirmed(ack)) ack = false; /* sem garantia: envia, mas guarda a chuva */
+        rak_tx_t r = rak_send(g_app.cfg.port, buf, n, ack, &rx, 15000);
         g_app.last_tx = r;
         if (r == RAK_TX_OK) {
             g_app.uplinks++;
-            rain_take_interval(true); /* chuva entregue: zera o acumulado do intervalo */
+            if (ack) rain_commit(m.rain_tips); /* chuva entregue */
             hw_led_blink(1, 40, 0);
         } else if (r == RAK_TX_NOT_JOINED) {
             g_app.joined = false;
         }
         ESP_LOGI(TAG, "uplink %u bytes: %s", (unsigned)n,
-                 r == RAK_TX_OK ? "ok" : r == RAK_TX_NOT_JOINED ? "sem rede" : "falhou");
+                 r == RAK_TX_OK ? "ok" : r == RAK_TX_NOT_JOINED ? "sem rede" : ack ? "sem confirmacao" : "falhou");
         handle_downlink(&rx);
         if (g_app.request_join) app_ensure_joined(30000); /* downlink pediu rejoin */
         if (g_app.request_status && g_app.joined) {

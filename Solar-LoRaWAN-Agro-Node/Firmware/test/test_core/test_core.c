@@ -181,7 +181,7 @@ static void test_at_events(void)
     TEST_ASSERT_EQUAL_INT(CN_EVT_JOINED, cn_at_classify("+EVT:JOINED", &rx));
     TEST_ASSERT_EQUAL_INT(CN_EVT_JOIN_FAIL, cn_at_classify("+EVT:JOIN_FAILED_RX_TIMEOUT", &rx));
     TEST_ASSERT_EQUAL_INT(CN_EVT_TX_DONE, cn_at_classify("+EVT:TX_DONE", &rx));
-    TEST_ASSERT_EQUAL_INT(CN_EVT_TX_DONE, cn_at_classify("+EVT:SEND_CONFIRMED_OK", &rx));
+    TEST_ASSERT_EQUAL_INT(CN_EVT_TX_ACK, cn_at_classify("+EVT:SEND_CONFIRMED_OK", &rx));
     TEST_ASSERT_EQUAL_INT(CN_EVT_TX_FAIL, cn_at_classify("+EVT:SEND_CONFIRMED_FAILED(4)", &rx));
     TEST_ASSERT_EQUAL_INT(CN_EVT_NONE, cn_at_classify("RUI_4.1.1_RAK3172-E", &rx));
 

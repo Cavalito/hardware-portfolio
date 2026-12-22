@@ -13,7 +13,7 @@ Firmware do ESP32-C3-MINI-1 da placa CampoNode v3. Ele lê sensores agrícolas e
 | SHT40 | Temperatura e umidade do ar, no I²C. |
 | Sonda RS-485 | Modbus RTU. Preset **solo 7 em 1** (end. 1, 4800 baud, reg. 0–6) ou genérico. A sonda é alimentada pelo boost de 12 V, que só liga durante a leitura. |
 | Sensor capacitivo | Entrada J6, umidade de 0 a 100 % com calibração seco/molhado. |
-| Pluviômetro | Báscula de **0,2 mm**. Conta também com a placa dormindo (acorda ~50 ms por basculada). Se um envio falhar, a chuva acumula para o próximo. |
+| Pluviômetro | Báscula de **0,2 mm**. Conta também com a placa dormindo (acorda ~50 ms por basculada). Com chuva a enviar, o nó pede confirmação ao servidor; sem ela, a chuva acumula para o próximo envio. |
 | Bateria | Abaixo de 3,4 V não liga o 12 V. Abaixo de 3,2 V o intervalo fica ×4. |
 | Configuração | Página **Web Bluetooth** pelo celular ([web/index.html](web/index.html)) ou comandos no **USB-C**. |
 | Atualização | Pelo USB-C (PlatformIO/esptool) ou **OTA por Bluetooth**, pela mesma página. A partição de reserva permite rollback. |
