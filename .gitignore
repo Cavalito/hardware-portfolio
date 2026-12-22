@@ -27,3 +27,6 @@ desktop.ini
 
 # Datasheets: só os links
 **/Datasheets/*.pdf
+
+# Tela do display usada na montagem 3D
+!USB-C-PD-Bench-Supply/Mec*nica/fonte/tela_oled.bin

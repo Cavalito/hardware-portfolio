@@ -59,12 +59,19 @@ Ocupa 9244 bytes de flash (14 %) e 2860 bytes de RAM (35 %). Compila sem avisos 
 
 O firmware também pode ser visto funcionando no [simulador](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Simula%C3%A7%C3%A3o/simulador.html), direto no navegador. Detalhes em [Simulação](Simula%C3%A7%C3%A3o).
 
+## Caixa
+
+[![Caixa montada, com um cavalo e um raio na tampa](Mec%C3%A2nica/montada.png)](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Mec%C3%A2nica/montagem.html)
+
+Caixa de duas peças para impressão 3D, com janela para o display e botão próprio para o encoder. Veja a [montagem 3D interativa](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Mec%C3%A2nica/montagem.html) ou os arquivos em [Mecânica](Mec%C3%A2nica). Ainda não foi impressa.
+
 ## Pastas
 
 | Pasta | Conteúdo |
 |---|---|
 | [Hardware](Hardware) | projeto `USB_PD_Bench.PrjPcb`, bibliotecas, [BOM](Hardware/BOM.csv) e [arquivos de fabricação](Hardware/Fabrication) |
 | [Firmware](Firmware) | código do STM32, com instruções de uso, compilação e gravação |
+| [Mecânica](Mec%C3%A2nica) | caixa para impressão 3D (STL e STEP) e montagem 3D interativa |
 | [Simulação](Simula%C3%A7%C3%A3o) | página que executa o firmware com a placa modelada, com display, gráficos e falhas |
 | [Docs](Docs) | [decisões e cálculos](Docs/design-notes.md), [PCB](Docs/pcb.md) e [verificação do esquemático](Docs/schematic-verification.md) |
 | [Datasheets](Datasheets) | links para os documentos dos componentes |
