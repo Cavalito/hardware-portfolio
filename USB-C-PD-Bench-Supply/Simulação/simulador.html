@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador da fonte USB-C PD</title>
+<style>
+:root{--plane:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--bad:#dc3c3d;--pcb:#17342b;--btn:#efefef}
+@media(prefers-color-scheme:dark){:root{--plane:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--s1:#338ced;--s2:#e76624;--s3:#00a888;--pcb:#12291f;--btn:#2a2a2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:14px;grid-template-columns:minmax(0,440px) minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 8px}p{margin:0}
+.sub{color:var(--ink2);font-size:14px}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px;min-width:0}
+.board{background:var(--pcb);color:#e8f1ec;border-color:transparent}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+#oled{width:100%;aspect-ratio:2;background:#05070a;border-radius:6px;border:6px solid #0a0d10;image-rendering:pixelated;display:block}
+.panel{display:grid;grid-template-columns:auto 1fr;gap:18px;margin-top:14px;align-items:center}
+.enc{display:flex;gap:8px;align-items:center}
+.knob{width:84px;height:84px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#5b6166,#22262a 70%);position:relative;cursor:pointer;touch-action:none}
+.knob i{position:absolute;left:50%;top:8px;width:4px;height:20px;margin-left:-2px;background:#fff;border-radius:2px;transform-origin:2px 34px}
+.knob.down{transform:scale(.94)}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--axis);border-radius:7px;padding:7px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--ink2)}button.main{background:var(--s1);border-color:var(--s1);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.board button.turn{background:#24483c;border-color:#3b6a5a;color:#fff;font-size:18px;width:42px;padding:0}
+.leds{display:grid;gap:8px;font-size:14px}.led{display:flex;gap:8px;align-items:center}
+.led b{width:14px;height:14px;border-radius:50%;background:#3a4a43;flex:none}
+.led.on.st b{background:#4dff7c;box-shadow:0 0 10px #4dff7c}.led.on.out b{background:#ff5d5d;box-shadow:0 0 10px #ff5d5d}
+.hint{font-size:13px;color:#b5cbc1;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--ink2)}label.f select{color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:7px;padding:7px;width:100%}
+input[type=range]{width:100%;accent-color:var(--s1)}
+#cap{min-height:46px;border-left:3px solid var(--s1);padding:2px 0 2px 12px;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile span{display:block;font-size:13px;color:var(--ink2)}.tile strong{font-size:21px;font-weight:600;white-space:nowrap}
+canvas.ch{width:100%;display:block;touch-action:pan-y}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-bottom:4px}.leg i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:12.5px;padding:5px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:2;line-height:1.35}
+#log,#ser{height:190px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#log div b{font-weight:400;color:var(--ink2)}#log .falha,#log .aviso{color:var(--bad)}
+.two{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.con{display:flex;gap:8px;margin-top:8px}.con input{flex:1;min-width:0;background:var(--plane);border:1px solid var(--axis);border-radius:7px;padding:7px 9px}
+.gl{grid-column:1/-1}.gl>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 28px}.gl h3{font-size:14px;margin:4px 0 6px;color:var(--ink2);font-weight:600}dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:14px}dt{font-weight:600;white-space:nowrap}dd{margin:0;color:var(--ink2)}
+details{grid-column:1/-1;font-size:14px}details ul{margin:8px 0 0;padding-left:20px}summary{cursor:pointer}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:3px 14px 3px 0;text-align:right;font-weight:400}th{color:var(--ink2)}
+@media(max-width:820px){main,.two,.gl>div{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Simulador da fonte USB-C PD</h1><p class="sub">Executa o firmware compilado, instrução por instrução, com a placa em volta modelada.</p></div>
+ <div class="row"><button class="main" id="demo">Rodar demonstração</button><button id="reset">Recomeçar</button><button id="pause" aria-pressed="false">Pausar</button><button id="slow" aria-pressed="false">Câmera lenta</button></div>
+</header>
+<div class="col">
+ <section class="card board" aria-label="Painel da placa">
+  <canvas id="oled" width="512" height="256" role="img" aria-label="Display OLED desenhado pelo firmware"></canvas>
+  <div class="panel">
+   <div class="enc"><button class="turn" id="left" aria-label="Girar para a esquerda">↺</button><button class="knob" id="knob" aria-label="Botão do encoder: clique ou segure"><i id="mark"></i></button><button class="turn" id="right" aria-label="Girar para a direita">↻</button></div>
+   <div class="leds"><div class="led st" id="ledS"><b></b>Estado</div><div class="led out" id="ledO"><b></b>Saída ligada</div></div>
+  </div>
+  <p class="hint">Gire para escolher a tensão. Clique para confirmar e, de novo, para ligar. Segure 1 s para ajustar o limite de corrente.</p>
+ </section>
+ <section class="card"><h2>O que está ligado na placa</h2>
+  <div style="display:grid;gap:12px">
+   <label class="f">Carregador<select id="charger"></select></label>
+   <label class="f"><span>Carga na saída: <b id="loadv" style="color:var(--ink)">0,0 A</b></span><input type="range" id="load" min="0" max="5" step="0.1" value="0"></label>
+   <div class="row" id="faults">
+    <button data-k="short" aria-pressed="false">Curto na saída</button><button data-k="cap" aria-pressed="false">Capacitor 470 µF</button>
+    <button data-k="ext" aria-pressed="false">Fonte de 14 V na saída</button><button data-k="unplug" aria-pressed="false">Tirar o cabo</button>
+    <button data-k="inaMute" aria-pressed="false">Medidor sem resposta</button><button data-k="oledMute" aria-pressed="false">Display desligado</button>
+   </div>
+  </div></section>
+</div>
+<div class="col">
+ <section class="card"><p id="cap" aria-live="polite">Clique em “Rodar demonstração” ou use os controles.</p></section>
+ <section class="card tiles"><div class="tile"><span>Entrada (VBUS)</span><strong id="tv"></strong></div><div class="tile"><span>Saída</span><strong id="to"></strong></div><div class="tile"><span>Corrente</span><strong id="ti"></strong></div><div class="tile"><span>Estado do firmware</span><strong id="ts" style="font-size:16px;white-space:normal"></strong></div></section>
+ <section class="card"><h2>Tensão (V)</h2><div class="leg"><span><i style="background:var(--s1)"></i>Entrada</span><span><i style="background:var(--s2)"></i>Saída</span></div><div class="wrap"><canvas class="ch" id="c1" style="height:150px"></canvas><div class="tip"></div></div>
+  <h2 style="margin-top:14px">Corrente na saída (A)</h2><div class="leg"><span><i style="background:var(--s3)"></i>Corrente</span><span><i style="background:var(--ink2)"></i>Limite em vigor</span></div><div class="wrap"><canvas class="ch" id="c2" style="height:130px"></canvas><div class="tip"></div></div></section>
+ <section class="card"><h2>Lupa: <span id="fw">liga, desliga e corte em milissegundos</span></h2><p class="sub" id="fs" style="margin-bottom:6px">Aparece quando a saída muda.</p><div class="leg"><span><i style="background:var(--s2)"></i>Tensão na saída (V)</span></div><div class="wrap"><canvas class="ch" id="c3" style="height:95px"></canvas><div class="tip"></div></div><div class="leg" style="margin-top:8px"><span><i style="background:var(--s3)"></i>Corrente (A)</span></div><div class="wrap"><canvas class="ch" id="c4" style="height:105px"></canvas><div class="tip"></div></div></section>
+</div>
+<div class="two">
+ <section class="card"><h2>Acontecimentos</h2><div id="log"></div></section>
+ <section class="card"><h2>Console serial (J3)</h2><pre id="ser"></pre><form class="con" id="conf"><input id="cmd" aria-label="Comando" placeholder="ajuda, status, tensao 12, limite 800, liga" autocomplete="off"><button>Enviar</button></form></section>
+</div>
+<section class="card gl"><h2>O que significa cada sigla</h2><div><div><h3>Energia e carregador</h3><dl><dt>USB-C</dt><dd>Conector USB atual, que encaixa dos dois lados.</dd><dt>PD</dt><dd>Power Delivery. Padrão em que o aparelho pede ao carregador a tensão de que precisa.</dd><dt>65 W, 100 W</dt><dd>Potência máxima do carregador. É tensão × corrente: 20 V × 5 A = 100 W.</dd><dt>VBUS</dt><dd>Tensão que chega pelo cabo USB, antes da chave de saída.</dd><dt>CC</dt><dd>Pino do USB-C em que o carregador avisa quanta corrente pode entregar.</dd><dt>PG</dt><dd>Power Good. Sinal de que a tensão pedida chegou.</dd></dl></div><div><h3>Display e medidas</h3><dl><dt>OLED</dt><dd>Tipo de display em que cada ponto acende sozinho.</dd><dt>LED</dt><dd>Luz indicadora da placa.</dd><dt>LIM</dt><dd>Limite de corrente. Acima dele a saída desliga.</dd><dt>V, A, W</dt><dd>Volt (tensão), ampere (corrente) e watt (potência).</dd><dt>µF</dt><dd>Microfarad. Tamanho de um capacitor, que guarda energia.</dd><dt>ms</dt><dd>Milissegundo. Um segundo tem 1000.</dd></dl></div><div><h3>Componentes e sinais</h3><dl><dt>STM32</dt><dd>Microcontrolador da placa. É ele que executa o firmware.</dd><dt>CH224K</dt><dd>Chip que conversa com o carregador e pede a tensão.</dd><dt>INA226</dt><dd>Medidor de tensão e corrente. Também corta a saída em caso de excesso.</dd><dt>ALERT</dt><dd>Aviso de corrente alta do INA226. Em 0, corta a saída.</dd><dt>OUT_EN</dt><dd>Output Enable. Ordem do firmware para ligar (1) ou desligar (0) a saída.</dd><dt>CFG1</dt><dd>Um dos pinos que dizem ao CH224K qual tensão pedir.</dd><dt>ADC</dt><dd>Conversor que transforma tensão em número para o firmware.</dd><dt>I2C</dt><dd>Ligação de dois fios entre o microcontrolador, o medidor e o display.</dd><dt>J3</dt><dd>Conector do console serial, para enviar comandos por texto.</dd><dt>Watchdog</dt><dd>Vigia que reinicia o microcontrolador se o programa travar.</dd></dl></div></div></section>
+<details><summary>Ver os números dos gráficos em tabela</summary><div id="tab" style="margin-top:8px"></div></details>
+<details><summary>O que é real e o que é aproximado nesta simulação</summary><ul>
+<li><b>Real:</b> o binário do firmware, o mesmo que iria para a placa. Tudo no display, nos LEDs e no console sai dele.</li>
+<li><b>Modelado pelos nomes e endereços oficiais dos registradores:</b> relógio, interrupções, ADC, I2C, serial, contador do encoder e watchdog. Detalhes finos do chip podem ser diferentes.</li>
+<li><b>Aproximado:</b> carregador, CH224K, chave de saída, cabo e carga, com valores típicos. Os tempos da negociação foram escolhidos, não medidos.</li>
+<li><b>Fora da simulação:</b> aquecimento, ruído, indutância, erros de montagem e a dúvida sobre o resistor no pino CFG1 do CH224K.</li></ul><p class="sub" id="perf" style="margin-top:8px"></p></details>
+</main>
+<script>/* Simulador do STM32G031 (Cortex-M0+) e da placa da fonte USB-C PD.
+ * Executa o binário real do firmware, instrução por instrução. */
+'use strict';
+const HZ = 16000000, INF = Infinity, TICK = 160, DT = TICK / HZ; /* placa: passos de 10 us */
+const VREF_CAL = 1655;
+
+const LEVEL_MV = [5000, 9000, 12000, 15000, 20000];
+const STATES = ['NEGOCIANDO', 'PRONTA', 'ARMANDO', 'LIGANDO', 'LIGADA', 'FALHA'];
+const FAULTS = ['NENHUMA', 'SOBRECORRENTE', 'SUBTENSAO', 'SOBRETENSAO', 'VBUS FORA', 'SEM NEGOCIACAO', 'SEM MEDICAO', 'RETORNO DE CARGA'];
+
+/* Corrente máxima por tensão (A); cc = tensão no pino CC pelo anúncio de corrente. */
+const CHARGERS = {
+  pd65: { name: 'PD 65 W (sem 12 V)', amps: { 5000: 3, 9000: 3, 15000: 3, 20000: 3.25 }, cc: 1680, pd: true },
+  pd100: { name: 'PD 100 W (com 12 V)', amps: { 5000: 3, 9000: 3, 12000: 3, 15000: 3, 20000: 5 }, cc: 1680, pd: true },
+  pd30: { name: 'PD 30 W', amps: { 5000: 3, 9000: 3, 12000: 2.5, 15000: 2, 20000: 1.5 }, cc: 1680, pd: true },
+  usb3: { name: 'USB-C 5 V 3 A, sem PD', amps: { 5000: 3 }, cc: 1680, pd: false },
+  usb15: { name: 'USB-C 5 V 1,5 A, sem PD', amps: { 5000: 1.5 }, cc: 920, pd: false },
+  usba: { name: 'USB comum 5 V 0,5 A', amps: { 5000: 1 }, cc: 410, pd: false },
+};
+
+class Simulator {
+  constructor(bin) {
+    this.flash = new Uint8Array(65536).fill(255);
+    this.flash.set(bin);
+    this.f16 = new Uint16Array(this.flash.buffer);
+    this.f32 = new Uint32Array(this.flash.buffer);
+    this.ram = new Uint8Array(8192);
+    this.m16 = new Uint16Array(this.ram.buffer);
+    this.m32 = new Uint32Array(this.ram.buffer);
+    this.r = new Int32Array(16);
+    this.cyc = 0;
+    this.instructions = 0;
+    this.csr = 0;
+    this.onLog = () => {};
+    this.onSerial = () => {};
+    this.warned = new Set();
+    this.warnings = [];
+    this.seed = 12345;
+    /* Mundo externo, comandado pela tela */
+    this.world = { charger: 'pd65', plugged: true, loadA: 0, short: false, cap: false, ext: false,
+      inaMute: false, oledMute: false, button: false };
+    this.board = { vbus: 0, vout: 0, iout: 0, isrc: 0, gate: 0, vset: 0, vtarget: 0, vcap: 0, v33: 0, sinkT: 0, req: -1, reqT: 0, nego: 0,
+      pg: false, powered: false, buckT: INF, ccDip: 0, over: 0, offUntil: 0, plugT: 0 };
+    this.enc = { queue: 0, phase: 0, t: INF, cnt: 0, sw: true, bounce: [] };
+    this.fast = { n: 3000, v: new Float32Array(3000), o: new Float32Array(3000), i: new Float32Array(3000), g: new Uint8Array(3000), p: 0 };
+    this.capture = null; this.capArm = null;
+    this.stats = { minSp: 0x20002000, resets: 0, maxLoop: 0, awake: 0 };
+    this.tPlant = TICK; this.tHist = HZ / 100;
+    this.history = []; this.sumV = 0; this.sumI = 0; this.peakI = 0; this.sumN = 0;
+    this.lastState = -1;
+    this.ledS = 0; this.ledO = 0; this.outEn = false;
+    this.oled = this.newOled();
+    this.ina = this.newIna();
+    this.halt();
+  }
+  get ms() { return this.cyc / (HZ / 1000); }
+  log(kind, text) { this.onLog(this.ms, kind, text); }
+  warn(text) { if (!this.warned.has(text)) { this.warned.add(text); this.warnings.push(text); this.log('aviso', text); } }
+  noise() { this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff; return ((this.seed >> 16) % 5) - 2; }
+
+  /* ---------- processador ---------- */
+  halt() { /* sem alimentação */
+    this.powered = false;
+    this.resetPeripherals();
+    this.nextEv = 0;
+  }
+  reset(flags, why) {
+    this.resetPeripherals();
+    this.csr |= flags | 1 << 26;
+    this.powered = true;
+    this.r.fill(0);
+    this.r[13] = this.f32[0]; this.pc = this.f32[1] & ~1;
+    this.N = this.Z = this.C = this.V = 0;
+    this.primask = 0; this.active = []; this.fed = 0; this.sleep = false; this.chk = false;
+    this.stats.resets++;
+    this.nextEv = 0;
+    this.log('reset', why);
+  }
+  resetPeripherals() {
+    const old = this.gpio;
+    this.gpio = [0, 1, 2].map((k) => ({ MODER: k ? -1 : 0xEBFFFFFF | 0, OTYPER: 0, PUPDR: 0, ODR: 0, AFR: [0, 0], OSP: 0 }));
+    this.rcc = { IOPENR: 0, APBENR1: 0, APBENR2: 0, CCIPR: 0, RST1: 0, RST2: 0 };
+    this.sys = { ctrl: 0, load: 0, t: INF, pend: false, start: 0 };
+    this.nvic = { en: 0, ipr: new Int32Array(8), shpr3: 0 };
+    this.exti = { FTSR: 0, FPR: 0, IMR: 0, CR: [0, 0, 0, 0] };
+    this.tim = { CCMR1: 0, SMCR: 0, ARR: 0xffff, CR1: 0 };
+    this.enc.cnt = 0;
+    this.wdg = { on: false, PR: 0, RLR: 0xfff, unlocked: false, busy: 0, t: INF };
+    this.adc = { ISR: 0, CR: 0, CFGR2: 0, SMPR: 0, CHSELR: 0, CCR: 0, DR: 0, t: INF, what: 0 };
+    this.uart = { CR1: 0, BRR: 0, TXE: 1, TC: 1, RXNE: 0, RDR: 0, hold: -1, shift: -1, t: INF, rxq: (this.uart && this.uart.rxq) || [], rxT: INF, ORE: 0 };
+    this.i2cReset();
+    if (old) this.pinsChanged();
+  }
+  add(a, b, c) {
+    const s = (a >>> 0) + (b >>> 0) + c, v = s | 0;
+    this.N = v < 0 ? 1 : 0; this.Z = v === 0 ? 1 : 0; this.C = s > 4294967295 ? 1 : 0;
+    this.V = (~(a ^ b) & (a ^ v)) < 0 ? 1 : 0;
+    return v;
+  }
+  nz(v) { v |= 0; this.N = v < 0 ? 1 : 0; this.Z = v === 0 ? 1 : 0; return v; }
+  rd(a, n) {
+    a >>>= 0;
+    if (a % n) return this.fault('acesso desalinhado em 0x' + a.toString(16));
+    const top = a >>> 16;
+    if (top === 0x2000 && (a & 0xffff) < 8192) {
+      a &= 0x1fff; return n === 4 ? this.m32[a >> 2] | 0 : n === 2 ? this.m16[a >> 1] : this.ram[a];
+    }
+    if (top === 0x0800) { a &= 0xffff; return n === 4 ? this.f32[a >> 2] | 0 : n === 2 ? this.f16[a >> 1] : this.flash[a]; }
+    if (a === 0x1FFF75AA) return VREF_CAL;
+    if (top === 0x4000 || top === 0x4001 || top === 0x4002 || top === 0x5000 || top === 0xE000) {
+      if (n !== 4) this.warn('registrador lido com largura errada em 0x' + a.toString(16));
+      return this.pr(a) | 0;
+    }
+    return this.fault('leitura em endereço inválido 0x' + a.toString(16));
+  }
+  wr(a, n, v) {
+    a >>>= 0;
+    if (a % n) return this.fault('acesso desalinhado em 0x' + a.toString(16));
+    const top = a >>> 16;
+    if (top === 0x2000 && (a & 0xffff) < 8192) {
+      a &= 0x1fff; if (n === 4) this.m32[a >> 2] = v; else if (n === 2) this.m16[a >> 1] = v; else this.ram[a] = v;
+    } else if (top === 0x4000 || top === 0x4001 || top === 0x4002 || top === 0x5000 || top === 0xE000) {
+      if (n !== 4) this.warn('registrador escrito com largura errada em 0x' + a.toString(16));
+      this.chk = true; this.nextEv = 0; this.pw(a, v | 0);
+    } else this.fault('escrita em endereço inválido 0x' + a.toString(16));
+  }
+  fault(why) { this.warn('HardFault: ' + why); this.hard = true; this.chk = true; return 0; }
+  levels() { /* pedidos de interrupção ativos agora */
+    let p = 0;
+    if (this.exti.FPR & this.exti.IMR & 0xfff0) p |= 1 << 7;
+    const u = this.uart;
+    if ((u.TXE && u.CR1 & 128) || ((u.RXNE || u.ORE) && u.CR1 & 32)) p |= 1 << 28;
+    return p & this.nvic.en;
+  }
+  takeIrq() {
+    this.chk = false;
+    let cur = 4;
+    for (const a of this.active) cur = Math.min(cur, a.prio);
+    let num = 0, prio = cur;
+    if (this.hard) { this.hard = false; num = 3; prio = -1; } else {
+      const p = this.levels();
+      if (this.sys.pend) { const q = this.nvic.shpr3 >>> 30; if (q < prio) { prio = q; num = 15; } }
+      for (const irq of [7, 28]) if (p >>> irq & 1) {
+        const q = this.nvic.ipr[irq >> 2] >>> ((irq & 3) * 8 + 6) & 3;
+        if (q < prio) { prio = q; num = 16 + irq; }
+      }
+      if (!num) return;
+      this.sleep = false; /* WFI acorda mesmo com PRIMASK */
+      if (this.primask) { this.chk = false; return; }
+    }
+    if (num === 15) this.sys.pend = false;
+    const r = this.r, align = r[13] & 4 ? 1 : 0;
+    let sp = (r[13] - 32) & ~7;
+    r[13] = sp;
+    const psr = (this.N << 31 | this.Z << 30 | this.C << 29 | this.V << 28 | align << 9 | (this.active.length ? this.active[this.active.length - 1].num : 0)) | 0;
+    [r[0], r[1], r[2], r[3], r[12], r[14], this.pc, psr].forEach((v, k) => this.wr(sp + 4 * k, 4, v));
+    r[14] = this.active.length ? 0xFFFFFFF1 | 0 : 0xFFFFFFF9 | 0;
+    this.active.push({ num, prio });
+    this.pc = this.f32[num] & ~1;
+    this.cyc += 15;
+    if (num === 3) this.log('falha', 'HardFault: o firmware entra em pânico e reinicia');
+  }
+  jump(v) {
+    if ((v >>> 4) === 0xFFFFFFF) {
+      const r = this.r, sp = r[13], g = (k) => this.rd(sp + 4 * k, 4);
+      r[0] = g(0); r[1] = g(1); r[2] = g(2); r[3] = g(3); r[12] = g(4); r[14] = g(5);
+      const pc = g(6), x = g(7);
+      this.N = x >>> 31; this.Z = x >>> 30 & 1; this.C = x >>> 29 & 1; this.V = x >>> 28 & 1;
+      r[13] = sp + 32 + (x >>> 9 & 1) * 4;
+      this.active.pop(); this.chk = true; this.cyc += 13;
+      return pc & ~1;
+    }
+    return v & ~1;
+  }
+  cond(c) {
+    let x;
+    switch (c >> 1) {
+      case 0: x = this.Z; break; case 1: x = this.C; break; case 2: x = this.N; break; case 3: x = this.V; break;
+      case 4: x = this.C && !this.Z; break; case 5: x = this.N === this.V; break; default: x = !this.Z && this.N === this.V;
+    }
+    return (c & 1) ? !x : !!x;
+  }
+  shift(k, v, n) { /* 0 LSL, 1 LSR, 2 ASR, 3 ROR; n de 0 a 255 */
+    if (n === 0) return this.nz(v);
+    if (k === 0) { this.C = n <= 32 ? (v >>> (32 - n)) & 1 : 0; if (n === 32) this.C = v & 1; v = n < 32 ? v << n : 0; }
+    else if (k === 1) { this.C = n <= 32 ? (v >>> (n - 1)) & 1 : 0; v = n < 32 ? v >>> n : 0; }
+    else if (k === 2) { if (n > 32) n = 32; this.C = (v >> (n - 1 > 31 ? 31 : n - 1)) & 1; v = n < 32 ? v >> n : v >> 31; }
+    else { n &= 31; if (n) v = (v >>> n) | (v << (32 - n)); this.C = v >>> 31; }
+    return this.nz(v);
+  }
+  run(until) {
+    const r = this.r, f16 = this.f16;
+    while (this.cyc < until) {
+      if (this.cyc >= this.nextEv) this.events();
+      if (!this.powered) { this.cyc = Math.max(this.cyc, Math.min(this.nextEv, until)); if (this.cyc >= until) break; continue; }
+      if (this.chk) { this.takeIrq(); }
+      if (this.sleep) { this.cyc = Math.max(this.cyc, Math.min(this.nextEv, until)); continue; }
+      const pc = this.pc;
+      if ((pc >>> 16) !== 0x0800) { this.fault('execução fora da flash em 0x' + (pc >>> 0).toString(16)); this.pc = 0x08000000; continue; }
+      const i = f16[(pc & 0xffff) >> 1], d = i & 7, m = i >> 3 & 7, o = i >> 6 & 31, P = pc + 4;
+      let nx = pc + 2; this.cyc++; this.instructions++; this.stats.awake++;
+      switch (i >> 12) {
+        case 0: case 1: {
+          const k = i >> 11 & 3;
+          if (k < 3) r[d] = this.shift(k, r[m], o || k === 0 ? o : 32);
+          else { const b = i >> 10 & 1 ? (i >> 6 & 7) : r[i >> 6 & 7]; r[d] = i >> 9 & 1 ? this.add(r[m], ~b, 1) : this.add(r[m], b, 0); }
+          break;
+        }
+        case 2: case 3: {
+          const k = i >> 11 & 3, q = i >> 8 & 7, b = i & 255;
+          if (k === 0) r[q] = this.nz(b); else if (k === 1) this.add(r[q], ~b, 1);
+          else if (k === 2) r[q] = this.add(r[q], b, 0); else r[q] = this.add(r[q], ~b, 1);
+          break;
+        }
+        case 4:
+          if (i >> 11 === 9) { r[i >> 8 & 7] = this.rd((P & ~3) + (i & 255) * 4, 4); this.cyc++; }
+          else if (i >> 10 === 16) {
+            const a = r[d], b = r[m];
+            switch (i >> 6 & 15) {
+              case 0: r[d] = this.nz(a & b); break; case 1: r[d] = this.nz(a ^ b); break;
+              case 2: r[d] = this.shift(0, a, b & 255); break; case 3: r[d] = this.shift(1, a, b & 255); break;
+              case 4: r[d] = this.shift(2, a, b & 255); break; case 5: r[d] = this.add(a, b, this.C); break;
+              case 6: r[d] = this.add(a, ~b, this.C); break; case 7: r[d] = this.shift(3, a, b & 255); break;
+              case 8: this.nz(a & b); break; case 9: r[d] = this.add(0, ~b, 1); break;
+              case 10: this.add(a, ~b, 1); break; case 11: this.add(a, b, 0); break;
+              case 12: r[d] = this.nz(a | b); break; case 13: r[d] = this.nz(Math.imul(a, b)); break;
+              case 14: r[d] = this.nz(a & ~b); break; default: r[d] = this.nz(~b);
+            }
+          } else {
+            const k = i >> 8 & 3, D = (i >> 4 & 8) | d, M = i >> 3 & 15, b = M === 15 ? P : r[M], a = D === 15 ? P : r[D];
+            if (k === 1) this.add(a, ~b, 1);
+            else if (k === 3) { if (i & 128) r[14] = (pc + 2) | 1; nx = this.jump(b); this.cyc++; }
+            else { const v = k === 2 ? b : (a + b) | 0; if (D === 15) { nx = v & ~1; this.cyc++; } else r[D] = D === 13 ? v & ~3 : v; }
+          }
+          break;
+        case 5: {
+          const a = (r[m] + r[i >> 6 & 7]) | 0; this.cyc++;
+          switch (i >> 9 & 7) {
+            case 0: this.wr(a, 4, r[d]); break; case 1: this.wr(a, 2, r[d]); break; case 2: this.wr(a, 1, r[d]); break;
+            case 3: r[d] = this.rd(a, 1) << 24 >> 24; break; case 4: r[d] = this.rd(a, 4); break;
+            case 5: r[d] = this.rd(a, 2); break; case 6: r[d] = this.rd(a, 1); break; default: r[d] = this.rd(a, 2) << 16 >> 16;
+          }
+          break;
+        }
+        case 6: case 7: case 8: {
+          const n = i >> 12 === 6 ? 4 : i >> 12 === 7 ? 1 : 2, a = (r[m] + o * n) | 0; this.cyc++;
+          if (i & 2048) r[d] = this.rd(a, n); else this.wr(a, n, r[d]);
+          break;
+        }
+        case 9: { const a = r[13] + (i & 255) * 4; this.cyc++; if (i & 2048) r[i >> 8 & 7] = this.rd(a, 4); else this.wr(a, 4, r[i >> 8 & 7]); break; }
+        case 10: r[i >> 8 & 7] = (i & 2048 ? r[13] : P & ~3) + (i & 255) * 4; break;
+        case 11: {
+          const h = i >> 8 & 15;
+          if (h === 0) r[13] += (i & 128 ? -1 : 1) * (i & 127) * 4;
+          else if (h === 2) { const v = r[m]; r[d] = [v << 16 >> 16, v << 24 >> 24, v & 0xffff, v & 255][i >> 6 & 3]; }
+          else if (h === 4 || h === 5) {
+            let n = h & 1; for (let x = 0; x < 8; x++) n += i >> x & 1;
+            let a = r[13] - 4 * n; r[13] = a; this.cyc += n;
+            for (let x = 0; x < 8; x++) if (i >> x & 1) { this.wr(a, 4, r[x]); a += 4; }
+            if (h & 1) this.wr(a, 4, r[14]);
+            if (r[13] < this.stats.minSp) this.stats.minSp = r[13];
+          } else if (h === 12 || h === 13) {
+            for (let x = 0; x < 8; x++) if (i >> x & 1) { r[x] = this.rd(r[13], 4); r[13] += 4; this.cyc++; }
+            if (h & 1) { const v = this.rd(r[13], 4); r[13] += 4; nx = this.jump(v); this.cyc += 3; }
+          } else if (i === 0xB672) this.primask = 1;
+          else if (i === 0xB662) { this.primask = 0; this.chk = true; }
+          else if (h === 10) {
+            const v = r[m], k = i >> 6 & 3;
+            r[d] = k === 0 ? (v << 24 | (v & 0xff00) << 8 | v >>> 8 & 0xff00 | v >>> 24)
+              : k === 1 ? ((v & 0x00ff00ff) << 8 | v >>> 8 & 0x00ff00ff) : ((v & 255) << 8 | v >>> 8 & 255) << 16 >> 16;
+          } else if (i === 0xBF30) { this.sleep = true; this.chk = true; }
+          else if (h === 15) { /* NOP */ }
+          else this.fault('instrução desconhecida ' + i.toString(16));
+          break;
+        }
+        case 12: {
+          const q = i >> 8 & 7; let a = r[q];
+          for (let x = 0; x < 8; x++) if (i >> x & 1) { if (i & 2048) r[x] = this.rd(a, 4); else this.wr(a, 4, r[x]); a += 4; this.cyc++; }
+          if (!(i & 2048) || !(i >> q & 1)) r[q] = a;
+          break;
+        }
+        case 13: {
+          const c = i >> 8 & 15;
+          if (c >= 14) this.fault('instrução SVC ou UDF');
+          else if (this.cond(c)) { nx = P + (i << 24 >> 24) * 2; this.cyc++; }
+          break;
+        }
+        case 14: nx = P + (i << 21 >> 21) * 2; this.cyc++; break;
+        default: {
+          const j = f16[((pc + 2) & 0xffff) >> 1];
+          if ((j & 0xD000) === 0xD000) {
+            const S = i >> 10 & 1, I1 = 1 ^ (j >> 13 & 1) ^ S, I2 = 1 ^ (j >> 11 & 1) ^ S;
+            r[14] = (pc + 4) | 1; this.cyc += 2;
+            nx = P + ((S << 24 | I1 << 23 | I2 << 22 | (i & 0x3ff) << 12 | (j & 0x7ff) << 1) << 7 >> 7);
+          } else if (i === 0xF3BF) nx = pc + 4; /* DSB, DMB, ISB */
+          else this.fault('instrução de 32 bits desconhecida ' + i.toString(16) + ' ' + j.toString(16));
+        }
+      }
+      if (this.hard) { this.takeIrq(); continue; }
+      if (this.didReset) { this.didReset = false; continue; }
+      this.pc = nx;
+    }
+  }
+
+  /* ---------- registradores ---------- */
+  clocked(name, ok) { if (!ok) this.warn(name + ' usado com o relógio desligado'); return ok; }
+  pinIn(p) { /* níveis externos */
+    const g = this.gpio[p], b = this.board; let v = 0;
+    if (p === 0) { v = 1 << 3; if (!b.pg) v |= 1 << 15; const e = [[1, 1], [0, 1], [0, 0], [1, 0]][this.enc.phase]; v |= e[0] << 6 | e[1] << 7; }
+    else if (p === 1) { v = (this.enc.sw ? 2 : 0) | 1 << 6 | 1 << 7; if (!(g.MODER >>> 6 & 3)) v |= 8; }
+    else if (!this.ina.alert) v = 1 << 6;
+    for (let k = 0; k < 16; k++) { const m = g.MODER >>> (2 * k) & 3; if (m === 3) v &= ~(1 << k); else if (m === 1) v = v & ~(1 << k) | g.ODR & 1 << k; }
+    return v;
+  }
+  pinsChanged() {
+    const a = this.gpio[0], out = (a.MODER >>> 16 & 3) === 1 && !!(a.ODR & 256);
+    this.ledS = (a.MODER >>> 22 & 3) === 1 && a.ODR & 1 << 11 ? 1 : 0;
+    this.ledO = (a.MODER >>> 24 & 3) === 1 && a.ODR & 1 << 12 ? 1 : 0;
+    if (out !== this.outEn) {
+      this.outEn = out;
+      this.log('saida', out ? 'OUT_EN = 1: saída ligada' : 'OUT_EN = 0: saída desligada');
+      this.trigger(out ? 'A saída ligou' : 'A saída desligou');
+    }
+  }
+  trigger(why) { if (!this.capArm) this.capArm = { left: 600, why, t: this.ms, off: 0 }; }
+  pr(a) {
+    this.cyc += (a >>> 16) === 0x5000 ? -1 : 0;
+    const off = a & 0x3ff;
+    if ((a >>> 16) === 0x5000) {
+      const p = a >> 10 & 63; if (p > 2 || !this.clocked('GPIO', this.rcc.IOPENR >> p & 1)) return 0;
+      const g = this.gpio[p];
+      switch (off) { case 0: return g.MODER; case 4: return g.OTYPER; case 12: return g.PUPDR; case 16: return this.pinIn(p); case 20: return g.ODR; case 32: return g.AFR[0]; case 36: return g.AFR[1]; default: return 0; }
+    }
+    if ((a >>> 16) === 0xE000) return this.coreRead(a);
+    switch (a & ~0x3ff) {
+      case 0x40021000: switch (off) {
+        case 0x34: return this.rcc.IOPENR; case 0x3C: return this.rcc.APBENR1; case 0x40: return this.rcc.APBENR2; case 0x54: return this.rcc.CCIPR;
+        case 0x2C: return this.rcc.RST1; case 0x30: return this.rcc.RST2; case 0x60: return this.csr; default: return 0; }
+      case 0x40021800: if (off >= 0x60 && off < 0x70) return this.exti.CR[(off - 0x60) >> 2];
+        return off === 4 ? this.exti.FTSR : off === 0x10 ? this.exti.FPR : off === 0x80 ? this.exti.IMR : 0;
+      case 0x40000400: this.clocked('TIM3', this.rcc.APBENR1 & 2); return off === 0x24 ? this.enc.cnt & 0xffff : 0;
+      case 0x40003000: return off === 0xC ? (this.cyc < this.wdg.busy ? 3 : 0) : off === 4 ? this.wdg.PR : off === 8 ? this.wdg.RLR : 0;
+      case 0x40012400: {
+        const d = this.adc; if (!this.clocked('ADC', this.rcc.APBENR2 & 1 << 20)) return 0;
+        switch (off) { case 0: return d.ISR; case 8: return d.CR; case 0x10: return d.CFGR2; case 0x14: return d.SMPR; case 0x28: return d.CHSELR; case 0x40: d.ISR &= ~4; return d.DR; case 0x308: return d.CCR; default: return 0; }
+      }
+      case 0x40004400: {
+        const u = this.uart; if (!this.clocked('USART2', this.rcc.APBENR1 & 1 << 17)) return 0;
+        switch (off) { case 0: return u.CR1; case 0xC: return u.BRR; case 0x1C: return u.ORE << 3 | u.RXNE << 5 | u.TC << 6 | u.TXE << 7; case 0x24: u.RXNE = 0; this.chk = true; return u.RDR; default: return 0; }
+      }
+      case 0x40005400: if (!this.clocked('I2C1', this.rcc.APBENR1 & 1 << 21)) return 0; return this.i2cRead(off);
+      default: return 0;
+    }
+  }
+  pw(a, v) {
+    const off = a & 0x3ff;
+    if ((a >>> 16) === 0x5000) {
+      const p = a >> 10 & 63; if (p > 2 || !this.clocked('GPIO', this.rcc.IOPENR >> p & 1)) return;
+      const g = this.gpio[p];
+      switch (off) {
+        case 0: g.MODER = v; break; case 4: g.OTYPER = v & 0xffff; break; case 12: g.PUPDR = v; break;
+        case 20: g.ODR = v & 0xffff; break; case 24: g.ODR = (g.ODR & ~(v >>> 16) | v & 0xffff) & 0xffff; break;
+        case 32: g.AFR[0] = v; break; case 36: g.AFR[1] = v; break;
+      }
+      if (p === 1 && (g.MODER >>> 6 & 3) === 1 && !(g.OTYPER & 8)) this.warn('CFG1 em push-pull: proibido pelo projeto');
+      this.pinsChanged(); return;
+    }
+    if ((a >>> 16) === 0xE000) return this.coreWrite(a, v);
+    switch (a & ~0x3ff) {
+      case 0x40021000: switch (off) {
+        case 0x34: this.rcc.IOPENR = v; break; case 0x3C: this.rcc.APBENR1 = v; break; case 0x40: this.rcc.APBENR2 = v; break; case 0x54: this.rcc.CCIPR = v; break;
+        case 0x2C: this.rcc.RST1 = v; if (v & 1 << 21) this.i2cReset(); break;
+        case 0x30: this.rcc.RST2 = v; if (v & 1 << 20) this.adc = { ISR: 0, CR: 0, CFGR2: 0, SMPR: 0, CHSELR: 0, CCR: 0, DR: 0, t: INF, what: 0 }; break;
+        case 0x60: if (v & 1 << 23) this.csr = 0; break; } return;
+      case 0x40021800:
+        if (off >= 0x60 && off < 0x70) this.exti.CR[(off - 0x60) >> 2] = v;
+        else if (off === 4) this.exti.FTSR = v; else if (off === 0x10) this.exti.FPR &= ~v; else if (off === 0x80) this.exti.IMR = v;
+        return;
+      case 0x40000400: if (!this.clocked('TIM3', this.rcc.APBENR1 & 2)) return;
+        if (off === 0) this.tim.CR1 = v; else if (off === 8) this.tim.SMCR = v; else if (off === 0x18) this.tim.CCMR1 = v; else if (off === 0x2C) this.tim.ARR = v; return;
+      case 0x40003000: { const w = this.wdg;
+        if (off === 0) { if (v === 0xCCCC) w.on = true; if (v === 0x5555) w.unlocked = true; if (v === 0xAAAA) { w.unlocked = false; if (this.fed) this.stats.maxLoop = Math.max(this.stats.maxLoop, this.cyc - this.fed); this.fed = this.cyc; if (w.on) w.t = this.cyc + (w.RLR + 1) * (4 << w.PR) * HZ / 32000; } }
+        else if (w.unlocked) { if (off === 4) w.PR = v & 7; if (off === 8) w.RLR = v & 0xfff; w.busy = this.cyc + 5 * 128 * HZ / 32000 / 25; }
+        return; }
+      case 0x40012400: { const d = this.adc; if (!this.clocked('ADC', this.rcc.APBENR2 & 1 << 20)) return;
+        switch (off) {
+          case 0: d.ISR &= ~v; break; case 0x10: d.CFGR2 = v; break; case 0x14: d.SMPR = v; break; case 0x308: d.CCR = v; break;
+          case 0x28: d.CHSELR = v; d.what = 1; d.t = this.cyc + 8; break;
+          case 8:
+            if (v & 1 << 31) { if (!(v & 1 << 28)) this.warn('ADC calibrado sem regulador'); d.CR = v; d.what = 2; d.t = this.cyc + 164; }
+            else if (v & 4) { if (!(d.ISR & 1)) this.warn('ADC iniciado antes de ficar pronto'); d.CR = v; const s = [1.5, 3.5, 7.5, 12.5, 19.5, 39.5, 79.5, 160.5][d.SMPR & 7], k = [1, 2, 4, 1][d.CFGR2 >>> 30]; d.what = 3; d.t = this.cyc + (s + 12.5) * k; }
+            else { if (v & 1 && !(d.CR & 1)) { d.what = 4; d.t = this.cyc + 32; } d.CR = v; }
+        } return; }
+      case 0x40004400: { const u = this.uart; if (!this.clocked('USART2', this.rcc.APBENR1 & 1 << 17)) return;
+        if (off === 0) u.CR1 = v; else if (off === 0xC) u.BRR = v; else if (off === 0x20) { if (v & 8) u.ORE = 0; }
+        else if (off === 0x28) { if (u.shift < 0) { u.shift = v & 255; u.TC = 0; u.t = this.cyc + 10 * u.BRR; } else { u.hold = v & 255; u.TXE = 0; } }
+        return; }
+      case 0x40005400: if (this.clocked('I2C1', this.rcc.APBENR1 & 1 << 21)) this.i2cWrite(off, v); return;
+    }
+  }
+  coreRead(a) {
+    const n = this.nvic;
+    if (a === 0xE000E010) return this.sys.ctrl; if (a === 0xE000E014) return this.sys.load; if (a === 0xE000E100) return n.en;
+    if (a >= 0xE000E400 && a < 0xE000E420) return n.ipr[(a - 0xE000E400) >> 2]; if (a === 0xE000ED20) return n.shpr3;
+    return 0;
+  }
+  coreWrite(a, v) {
+    const n = this.nvic, s = this.sys;
+    if (a === 0xE000E010) { s.ctrl = v; s.t = v & 1 ? this.cyc + s.load + 1 : INF; }
+    else if (a === 0xE000E014) s.load = v & 0xffffff;
+    else if (a === 0xE000E100) n.en |= v; else if (a === 0xE000E180) n.en &= ~v;
+    else if (a >= 0xE000E400 && a < 0xE000E420) n.ipr[(a - 0xE000E400) >> 2] = v; else if (a === 0xE000ED20) n.shpr3 = v;
+    else if (a === 0xE000ED0C && (v >>> 16) === 0x05FA && v & 4) { this.reset(1 << 28, 'Reset pedido pelo próprio firmware'); this.didReset = true; }
+  }
+
+  /* ---------- I2C e os dois dispositivos ---------- */
+  i2cReset() { this.i2c = { CR1: 0, TIM: 0, ISR: 1, st: '', t: INF, left: 0, dir: 0, auto: 0, full: false, tx: 0, sh: 0, rx: 0, dev: null }; }
+  i2cRead(off) {
+    const c = this.i2c;
+    if (off === 0x18) return c.ISR; if (off === 0) return c.CR1; if (off === 0x10) return c.TIM;
+    if (off === 0x24) { c.ISR &= ~4; const v = c.rx; if (c.st === 'cheio') this.i2cByteIn(); this.nextEv = 0; return v; }
+    return 0;
+  }
+  i2cWrite(off, v) {
+    const c = this.i2c;
+    if (off === 0) { c.CR1 = v; if (!(v & 1)) { const t = c.TIM; this.i2cReset(); this.i2c.TIM = t; } }
+    else if (off === 0x10) c.TIM = v;
+    else if (off === 0x18) { if (v & 1) { c.ISR |= 1; c.full = false; } }
+    else if (off === 0x1C) c.ISR &= ~(v & 0x3f30);
+    else if (off === 0x28) { c.tx = v & 255; c.full = true; c.ISR &= ~3; if (c.st === 'espera') this.i2cLoad(); }
+    else if (off === 4 && v & 1 << 13) {
+      const g = this.gpio[1];
+      if (!(c.CR1 & 1) || (g.MODER >>> 12 & 15) !== 10 || (g.AFR[0] >>> 24) !== 0x66 || !(c.TIM)) this.warn('I2C iniciado sem estar configurado');
+      c.dir = v >> 10 & 1; c.left = v >> 16 & 255; c.auto = v >> 25 & 1; c.addr = v >> 1 & 127;
+      /* TIMINGR: período = (SCLL + SCLH + 2) x PRESC mais a sincronização */
+      const pre = (c.TIM >>> 28) + 1; c.bit = ((c.TIM & 255) + (c.TIM >> 8 & 255) + 2) * pre + 4;
+      c.ISR = c.ISR & ~0x40 | 0x8000; c.st = 'endereco'; c.t = this.cyc + 10 * c.bit;
+    }
+  }
+  i2cLoad() { const c = this.i2c; c.sh = c.tx; c.full = false; c.ISR |= 1; if (c.left > 1) c.ISR |= 2; c.st = 'tx'; c.t = this.cyc + 9 * c.bit; }
+  i2cEnd() { const c = this.i2c; if (c.auto) { c.st = 'parada'; c.t = this.cyc + 1.5 * c.bit; } else { c.ISR |= 0x40; c.st = 'segura'; c.t = INF; } }
+  i2cNack() { const c = this.i2c; c.ISR |= 0x10; c.ISR &= ~2; c.st = 'parada'; c.t = this.cyc + 1.5 * c.bit; }
+  i2cByteIn() { const c = this.i2c; c.rx = c.dev.read(); c.ISR |= 4; if (--c.left > 0) { c.st = 'rx'; c.t = this.cyc + 9 * c.bit; } else this.i2cEnd(); }
+  i2cEvent() {
+    const c = this.i2c; c.t = INF;
+    if (c.st === 'endereco') {
+      const d = c.addr === 0x40 && !this.world.inaMute ? this.ina : c.addr === 0x3C && !this.world.oledMute ? this.oled : null;
+      if (!d) return this.i2cNack();
+      c.dev = d; d.start(c.dir);
+      if (c.dir) { c.st = 'rx'; c.t = this.cyc + 9 * c.bit; } else { c.st = 'espera'; if (c.left) c.ISR |= 2; }
+    } else if (c.st === 'tx') {
+      if ((c.dev === this.ina && this.world.inaMute) || (c.dev === this.oled && this.world.oledMute)) return this.i2cNack();
+      c.dev.write(c.sh);
+      if (--c.left === 0) this.i2cEnd(); else { c.st = 'espera'; if (c.full) this.i2cLoad(); }
+    } else if (c.st === 'rx') { if (c.ISR & 4) c.st = 'cheio'; else this.i2cByteIn(); }
+    else if (c.st === 'parada') { c.ISR = c.ISR & ~0x8000 | 0x20; c.st = ''; }
+  }
+  newIna() {
+    const s = this;
+    return {
+      ptr: 0, n: 0, buf: 0, cfg: 0x4127, shunt: 0, bus: 0, mask: 0, limit: 0, alert: false, t: INF, sv: 0, si: 0, sn: 0,
+      period() { const ct = [140, 204, 332, 588, 1100, 2116, 4156, 8244], av = [1, 4, 16, 64, 128, 256, 512, 1024];
+        return (ct[this.cfg >> 6 & 7] + ct[this.cfg >> 3 & 7]) * av[this.cfg >> 9 & 7] * HZ / 1e6; },
+      restart() { this.sv = this.si = this.sn = 0; this.t = s.cyc + this.period(); s.nextEv = 0; },
+      start(dir) { this.n = 0; if (dir) { this.buf = this.get(this.ptr); } },
+      get(p) {
+        switch (p) { case 0: return this.cfg; case 1: return this.shunt & 0xffff; case 2: return this.bus; case 7: return this.limit; case 0xFE: return 0x5449; case 0xFF: return 0x2260;
+          case 6: { const v = this.mask; this.mask &= ~0x18; if (this.alert) { this.alert = false; s.log('ina', 'INA226: trava do alerta solta pela leitura'); } return v; }
+          default: return 0; } },
+      read() { const v = this.n++ ? this.buf & 255 : this.buf >> 8; return v; },
+      write(b) {
+        if (this.n === 0) this.ptr = b; else if (this.n === 1) this.buf = b;
+        else if (this.n === 2) { const v = this.buf << 8 | b; if (this.ptr === 0) { this.cfg = v; this.restart(); } if (this.ptr === 7) this.limit = v; if (this.ptr === 6) this.mask = this.mask & 0x1c | v & 0xfc03; }
+        this.n++; },
+      convert() {
+        const n = this.sn || 1;
+        this.shunt = Math.max(-32768, Math.min(32767, Math.round(this.si / n * 4000)));
+        this.bus = Math.max(0, Math.min(32767, Math.round(this.sv / n * 800)));
+        this.mask |= 8; this.restart();
+        const hit = this.mask & 0x8000 && this.shunt > (this.limit << 16 >> 16);
+        if (hit && !this.alert) {
+          this.alert = true; this.mask |= 16;
+          s.log('ina', 'INA226: ALERT em 0, corrente medida ' + (this.shunt / 4000).toFixed(2) + ' A');
+          s.trigger('Corte rápido pelo INA226');
+          if ((s.exti.CR[1] >> 16 & 255) === 2 && s.exti.FTSR & 64) { s.exti.FPR |= 64; s.chk = true; }
+        } else if (!hit && this.alert && !(this.mask & 1)) this.alert = false;
+      },
+    };
+  }
+  newOled() {
+    return { ram: new Uint8Array(1024), on: false, pump: false, remap: false, scan: false, inv: false, c0: 0, c1: 127, p0: 0, p1: 7, c: 0, p: 0, n: 0, data: false, cmd: 0, args: [], frames: 0,
+      start() { this.n = 0; this.args = []; this.cmd = 0; },
+      read() { return 0; },
+      write(b) {
+        if (this.n++ === 0) { this.data = b === 0x40; return; }
+        if (this.data) {
+          this.ram[this.p * 128 + this.c] = b;
+          if (++this.c > this.c1) { this.c = this.c0; if (++this.p > this.p1) this.p = this.p0; }
+          return;
+        }
+        if (!this.cmd) {
+          this.need = { 0x20: 1, 0x21: 2, 0x22: 2, 0x81: 1, 0x8D: 1, 0xA8: 1, 0xD3: 1, 0xD5: 1, 0xD9: 1, 0xDA: 1, 0xDB: 1 }[b] || 0;
+          if (this.need) { this.cmd = b; this.args = []; return; }
+          if (b === 0xAE) this.on = false; if (b === 0xAF) this.on = true; if ((b & 0xFE) === 0xA0) this.remap = !!(b & 1);
+          if (b === 0xC0) this.scan = false; if (b === 0xC8) this.scan = true; if ((b & 0xFE) === 0xA6) this.inv = !!(b & 1);
+          return;
+        }
+        this.args.push(b); if (this.args.length < this.need) return;
+        const a = this.args;
+        if (this.cmd === 0x21) { this.c0 = this.c = a[0]; this.c1 = a[1]; }
+        if (this.cmd === 0x22) { this.p0 = this.p = a[0]; this.p1 = a[1]; if (a[0] === 7) this.frames++; }
+        if (this.cmd === 0x8D) this.pump = !!(a[0] & 4);
+        this.cmd = 0;
+      } };
+  }
+
+  /* ---------- tempo ---------- */
+  events() {
+    const c = this.cyc;
+    for (let guard = 0; guard < 50; guard++) {
+      let did = false;
+      if (this.powered) {
+        const s = this.sys, d = this.adc, u = this.uart, w = this.wdg;
+        if (s.t <= c) { s.t += s.load + 1; if (s.ctrl & 2) { s.pend = true; this.chk = true; } did = true; }
+        if (this.i2c.t <= c) { this.i2cEvent(); did = true; }
+        if (d.t <= c) { d.t = INF; did = true;
+          if (d.what === 1) d.ISR |= 1 << 13; else if (d.what === 2) { d.CR &= 0x7fffffff; } else if (d.what === 4) d.ISR |= 1;
+          else { d.CR &= ~4; d.DR = this.sample(d.CHSELR); d.ISR |= 12; } }
+        if (u.t <= c) { did = true; this.onSerial(String.fromCharCode(u.shift)); if (u.hold >= 0) { u.shift = u.hold; u.hold = -1; u.TXE = 1; u.t = c + 10 * u.BRR; } else { u.shift = -1; u.TC = 1; u.t = INF; } this.chk = true; }
+        if (u.rxq.length && u.rxT === INF && u.CR1 & 4) u.rxT = c + 10 * u.BRR;
+        if (u.rxT <= c) { did = true; u.rxT = INF; const b = u.rxq.shift(); if (u.RXNE) u.ORE = 1; else { u.RDR = b; u.RXNE = 1; } this.chk = true; }
+        if (w.t <= c) { this.csr |= 1 << 29; this.reset(1 << 29, 'Reset pelo watchdog'); did = true; }
+        if (this.ina.t <= c) { if (this.board.v33 > 2.6) this.ina.convert(); else this.ina.restart(); did = true; }
+      }
+      if (this.enc.t <= c) { this.encStep(); did = true; }
+      if (this.enc.bounce.length && this.enc.bounce[0][0] <= c) { this.enc.sw = this.enc.bounce.shift()[1]; did = true; }
+      if (this.tPlant <= c) { this.tPlant += TICK; this.plant(); did = true; }
+      if (this.tHist <= c) { this.tHist += HZ / 100; this.record(); did = true; }
+      if (!did) break;
+    }
+    let n = Math.min(this.tPlant, this.tHist, this.enc.t, this.enc.bounce.length ? this.enc.bounce[0][0] : INF);
+    if (this.powered) n = Math.min(n, this.sys.t, this.i2c.t, this.adc.t, this.uart.t, this.uart.rxT, this.wdg.t, this.ina.t);
+    this.nextEv = n;
+  }
+  sample(ch) {
+    const b = this.board, g = this.gpio, an = (p, k) => (g[p].MODER >>> (2 * k) & 3) === 3;
+    let mv = 0;
+    if (ch === 1 << 13) { if (!(this.adc.CCR & 1 << 22)) this.warn('referência interna desligada'); mv = VREF_CAL * 3000 / 4095; }
+    else if (ch === 1) { if (!an(0, 0)) this.warn('PA0 fora do modo analógico'); mv = b.vbus * 1000 / 11; }
+    else if (ch === 1 << 4) mv = this.world.plugged ? (b.ccDip > this.ms ? 920 : CHARGERS[this.world.charger].cc) : 0;
+    else if (ch === 1 << 8) mv = 0;
+    return Math.max(0, Math.min(4095, Math.round(mv / (b.v33 * 1000) * 4095) + this.noise()));
+  }
+  encStep() { const e = this.enc, dir = Math.sign(e.queue); if (!dir) { e.t = INF; return; }
+    e.phase = (e.phase + dir + 4) % 4; if (this.powered && this.tim.CR1 & 1 && (this.tim.SMCR & 7) === 3) e.cnt = (e.cnt + dir) & 0xffff;
+    e.queue -= dir; e.t = e.queue ? this.cyc + 2 * HZ / 1000 : INF; }
+
+  /* ---------- placa: carregador, chave, carga ---------- */
+  plant() {
+    const b = this.board, w = this.world, now = this.ms, ch = CHARGERS[w.charger];
+    /* CH224K lendo CFG1, CFG2 e CFG3 */
+    const g = this.gpio[1], drv = (k) => (g.MODER >>> (2 * k) & 3) === 1, hi = (k) => !!(g.ODR & 1 << k);
+    const cfg1 = !(drv(3) && !hi(3)), cfg2 = drv(4) && hi(4), cfg3 = drv(5) && hi(5);
+    const req = cfg1 ? 0 : cfg2 ? (cfg3 ? 3 : 4) : cfg3 ? 2 : 1;
+    const attached = w.plugged && now >= b.offUntil && now >= b.plugT + 150;
+    if (!attached) { b.vset = 0; b.vtarget = 0; b.req = -1; }
+    else {
+      if (b.vtarget === 0) b.vtarget = 5000;
+      if (req !== b.req) { b.req = req; b.reqT = now; b.nego = 1; }
+      if (b.nego && now - b.reqT >= (req ? 60 : 20)) {
+        b.nego = 0; const mv = LEVEL_MV[req], ok = ch.pd && ch.amps[mv];
+        b.vtarget = ok ? mv : 5000; if (ch.pd) b.ccDip = now + 30;
+        this.log('carregador', ok || req === 0 ? 'Carregador: vai para ' + (b.vtarget / 1000) + ' V' : 'Carregador: não oferece ' + mv / 1000 + ' V, fica em 5 V');
+      }
+      const step = 0.15 * DT * 1000 * 1000; /* 0,15 V por ms */
+      if (b.vset > b.vtarget) b.sinkT = now + 50;
+      b.vset += Math.max(-step, Math.min(step, b.vtarget - b.vset));
+      if (b.vset < 4750 && b.vtarget === 5000) b.vset = Math.min(5000, b.vset + step * 4);
+    }
+    b.pg = attached && b.req >= 0 && Math.abs(b.vset - LEVEL_MV[b.req]) < 1;
+    /* Chave: o ALERT corta a porta direto, sem passar pelo firmware */
+    const on = this.powered && this.outEn && !this.ina.alert;
+    b.gate += ((on ? 1 : 0) - b.gate) * (on ? DT / 100e-6 : 0.9); if (b.gate < 1e-3) b.gate = 0;
+    /* Fonte com limite de 1,5 x a corrente nominal e 220 uF na saída; cabo de 0,1 ohm */
+    const max = attached ? (ch.amps[b.vtarget] || 3) * 1.5 : 0;
+    b.isrc = attached ? Math.max(now < b.sinkT ? -1 : 0, Math.min(max, (b.vset / 1000 - b.vcap) / 0.05)) : 0;
+    b.vcap += (b.isrc - (w.plugged ? b.icable || 0 : 0) - (attached ? 0 : b.vcap / 10)) * DT / 220e-6;
+    const gs = w.plugged ? 1 / 0.1 : 0, vs = b.vcap;
+    const cb = 22e-6 / DT, co = (w.cap ? 471e-6 : 1e-6) / DT, gw = b.gate / 0.05;
+    const gb = b.vbus > 3.5 ? 0.07 / b.vbus / b.vbus : 1e-4;
+    const gl = 1e-5 + (w.short ? 20 : 0) + (w.loadA > 0 ? w.loadA / Math.max(b.vout, 1) : 0), ge = w.ext ? 2 : 0;
+    const A = cb + gs + gw + gb, D = co + gw + gl + ge, e = cb * b.vbus + gs * vs, f = co * b.vout + ge * 14, det = A * D - gw * gw;
+    const vb = (e * D + gw * f) / det, vo = (A * f + gw * e) / det;
+    b.icable = gs * (vs - vb);
+    b.vbus = Math.min(vb, 24); b.vout = vo; b.iout = gw * (vb - vo);
+    if (attached) {
+      b.over = b.isrc > (ch.amps[b.vtarget] || 3) * 1.15 ? b.over + DT : 0;
+      if (b.over > 0.03) { b.over = 0; b.offUntil = now + 1500; this.log('carregador', 'Carregador: sobrecarga, desligou por 1,5 s'); }
+    }
+    /* Conversor de 3,3 V */
+    if (!this.powered) {
+      b.v33 = Math.max(0, b.v33 - DT * 0.015 / 30e-6);
+      if (b.vbus > 3.8) { if (b.buckT === INF) b.buckT = now + 4; if (now >= b.buckT) { b.buckT = INF; b.v33 = 3.3; this.ina = this.newIna(); this.oled = this.newOled(); this.ina.restart(); this.csr = 0; this.lastState = -1; this.reset(1 << 27, 'Placa energizada: o microcontrolador parte'); } }
+      else b.buckT = INF;
+    } else if (b.vbus > 3.5) b.v33 = Math.min(3.3, b.v33 + 0.02);
+    else if ((b.v33 -= DT * 0.015 / 30e-6) < 2) { this.log('reset', 'Faltou energia: a placa apagou'); this.oled = this.newOled(); this.ina = this.newIna(); this.halt(); }
+    const n = this.ina; n.sv += b.vout; n.si += b.iout; n.sn++;
+    this.sumV += b.vout; this.sumI += b.iout; this.sumN++; if (b.iout > this.peakI) this.peakI = b.iout;
+    /* Captura rápida: 10 us por ponto */
+    const q = this.fast, p = q.p; q.v[p] = b.vbus; q.o[p] = b.vout; q.i[p] = b.iout; q.g[p] = this.outEn ? 1 : 0; q.p = (p + 1) % q.n;
+    if (this.capArm && --this.capArm.left <= 0) { const k = this.capArm, o = { why: k.why, t: k.t, pre: q.n - 600, v: [], o: [], i: [], g: [] };
+      for (let j = 1200; j < q.n; j++) { const x = (q.p + j) % q.n; o.v.push(q.v[x]); o.o.push(q.o[x]); o.i.push(q.i[x]); o.g.push(q.g[x]); }
+      o.pre -= 1200; this.capture = o; this.capArm = null; }
+  }
+  record() {
+    const s = this.supply(), n = this.sumN || 1;
+    this.history.push({ t: this.ms / 1000, vbus: this.board.vbus, vout: this.sumV / n, i: this.sumI / n, peak: this.peakI, lim: s.out_on ? s.active / 1000 : null });
+    if (this.history.length > 3000) this.history.shift();
+    this.sumV = this.sumI = this.sumN = this.peakI = 0;
+    if (this.powered && s.state !== this.lastState && this.ms > 5) { this.lastState = s.state; this.log('estado', 'Estado: ' + STATES[s.state] + (s.state === 5 ? ' (' + FAULTS[s.fault] + ')' : '')); }
+  }
+  supply() { const a = 0x50, m = this.ram, w = this.m32; return { state: m[a], fault: m[a + 1], level: m[a + 2], cursor: m[a + 3], limit: w[a + 4 >> 2], active: w[a + 8 >> 2], editing: !!m[a + 12], out_on: !!m[a + 13] }; }
+
+  /* ---------- comandos da tela ---------- */
+  turn(n) { this.enc.queue += 4 * n; if (this.enc.t === INF) this.enc.t = this.cyc + 1; this.nextEv = 0; }
+  press(down) { if (this.world.button === down) return; this.world.button = down; const c = this.cyc, u = HZ / 1000, up = !down;
+    this.enc.bounce = [[c + 1, up], [c + 0.6 * u, down], [c + 1.1 * u, up], [c + 2 * u, down], [c + 2.3 * u, up]]; this.nextEv = 0; }
+  send(text) { for (const c of text) this.uart.rxq.push(c.charCodeAt(0)); this.nextEv = 0; }
+  plug(on) { this.world.plugged = on; if (on) this.board.plugT = this.ms; this.log('carregador', on ? 'Cabo ligado' : 'Cabo desligado'); }
+  setCharger(k) { this.world.charger = k; this.board.vset = 0; this.board.plugT = this.ms; this.board.offUntil = 0; this.log('carregador', 'Trocado: ' + CHARGERS[k].name); }
+}
+if (typeof module !== 'undefined') module.exports = { Simulator, CHARGERS };
+</script>
+<script>/* Cenários automáticos. Colar no console de simulador.html: rodarCenarios() */
+function rodarCenarios() {
+  const out = [], S = (c, f) => {
+    const s = new Simulator(BIN), L = [], o = { s, L, ser: '', step: (ms) => s.run((s.ms + ms) * 16000), st: () => STATES[s.supply().state] + (s.supply().state === 5 ? ':' + FAULTS[s.supply().fault] : '') };
+    s.onLog = (t, k, x) => L.push([t, k, x]); s.onSerial = (x) => { o.ser += x; }; s.world.charger = c;
+    o.click = (ms = 100) => { s.press(true); o.step(ms); s.press(false); o.step(100); }; o.cmd = (t, ms = 60) => { const n = o.ser.length; s.send(t + '\r'); o.step(ms); return o.ser.slice(n).trim(); };
+    o.when = (re, after = 0) => { const e = L.find((q) => q[0] > after && re.test(q[2])); return e ? e[0] : null; };
+    o.step(1200); let r; try { r = f(o, s); } catch (e) { r = ['ERRO', String(e)]; } o.warn = s.warnings; return [r, s, o]; };
+  const T = (nome, c, f) => { const [[ok, info], s] = S(c, f); out.push({ nome, ok: ok === true, info, avisos: s.warnings, resets: s.stats.resets, pilha: 0x20002000 - s.stats.minSp }); };
+  const liga = (o, v) => { if (v !== 5) { o.cmd('tensao ' + v); o.step(1500); } o.cmd('liga'); o.step(400); return o.st(); };
+  T('Partida com 5 V: fica pronta, saída desligada', 'pd100', (o, s) => [o.st() === 'PRONTA' && !s.outEn && s.oled.on, o.st()]);
+  for (const v of [5, 9, 12, 15, 20]) T('Pede ' + v + ' V e liga', 'pd100', (o, s) => { const e = liga(o, v); return [e === 'LIGADA' && Math.abs(s.board.vout - v) < 0.3, e + ' ' + s.board.vout.toFixed(2) + ' V']; });
+  T('Encoder: 2 posições e clique pedem 12 V', 'pd100', (o, s) => { s.turn(2); o.step(300); const c = s.supply().cursor; o.click(); o.step(1500); return [c === 2 && s.supply().level === 2 && o.st() === 'PRONTA' && Math.abs(s.board.vbus - 12) < 0.2, 'cursor ' + c + ', VBUS ' + s.board.vbus.toFixed(2)]; });
+  T('Segurar 1 s e girar muda o limite', 'pd100', (o, s) => { o.click(1200); s.turn(-5); o.step(200); const l = s.supply().limit; o.click(); return [l === 2500 && !s.supply().editing && !s.outEn, l + ' mA']; });
+  T('Clique com a saída ligada desliga e não religa', 'pd100', (o, s) => { liga(o, 5); o.click(); o.step(1000); return [!s.outEn && o.st() === 'PRONTA', o.st()]; });
+  T('Carregador sem 12 V: acusa e volta a 5 V', 'pd65', (o, s) => { o.cmd('tensao 12'); o.step(3500); return [o.st() === 'FALHA:SEM NEGOCIACAO' && !s.outEn && s.supply().level === 0, o.st()]; });
+  T('Carregador sem PD pedindo 9 V', 'usb3', (o, s) => { o.cmd('tensao 9'); o.step(3500); return [o.st() === 'FALHA:SEM NEGOCIACAO' && !s.outEn, o.st()]; });
+  for (const [c, m] of [['usb3', 3000], ['usb15', 1500], ['usba', 500]]) T('Limite em 5 V segue o anúncio: ' + m + ' mA', c, (o, s) => { liga(o, 5); return [s.supply().active === m, s.supply().active + ' mA']; });
+  T('Medida: 1,00 A em 12 V', 'pd100', (o, s) => { liga(o, 12); s.world.loadA = 1; o.step(300); const t = o.cmd('status'); const m = /saida ([\d.]+) V, (-?[\d.]+) A/.exec(t); return [Math.abs(m[2] - s.board.iout) < 0.01 && Math.abs(m[1] - s.board.vout) < 0.02, m[0] + ' (placa: ' + s.board.iout.toFixed(3) + ' A)']; });
+  T('Sobrecarga leve em 20 V (2,4 A)', 'pd100', (o, s) => { liga(o, 20); s.world.loadA = 2.4; const t = s.ms; o.step(1500); const w = o.when(/OUT_EN = 0/, t) - t; return [o.st() === 'FALHA:SOBRECORRENTE' && w > 490 && w < 530, 'desligou em ' + w.toFixed(0) + ' ms']; });
+  T('Sobrecarga forte em 20 V (3 A)', 'pd100', (o, s) => { liga(o, 20); s.world.loadA = 3; const t = s.ms; o.step(500); const w = o.when(/OUT_EN = 0/, t) - t; return [o.st() === 'FALHA:SOBRECORRENTE' && w < 6, 'cortou em ' + w.toFixed(2) + ' ms']; });
+  for (const v of [5, 9, 20]) T('Curto em ' + v + ' V, em 12 instantes diferentes', 'pd100', (o, s) => {
+    let ina = 0, re = 0, seguro = 0, tmax = 0, pico = 0;
+    for (let k = 0; k < 12; k++) {
+      const e = liga(o, v); if (e !== 'LIGADA') return [false, 'não ligou: ' + e];
+      o.step(k * 0.23); s.fast.i.fill(0); s.world.short = true; const t = s.ms, n = s.stats.resets; o.step(30); pico = Math.max(pico, ...s.fast.i);
+      const off = o.when(/OUT_EN = 0|INA226: ALERT/, t); if (off) tmax = Math.max(tmax, off - t); o.step(300);
+      if (s.stats.resets > n) re++; else if (o.st() === 'FALHA:SOBRECORRENTE') ina++;
+      if (off && !s.outEn && !(o.when(/OUT_EN = 1/, t))) seguro++;
+      s.world.short = false; o.step(2500); o.cmd('limpa'); o.step(800); if (s.supply().level) { o.cmd('tensao 5'); o.step(1200); }
+    }
+    return [seguro === 12, 'desligou em ' + seguro + ' de 12 (até ' + tmax.toFixed(1) + ' ms): ' + ina + ' pelo INA226, ' + re + ' por queda de energia; pico ' + pico.toFixed(0) + ' A']; });
+  T('Ligar sobre um curto', 'pd100', (o, s) => { s.world.short = true; const n = s.stats.resets; o.cmd('liga'); o.step(1000); return [!s.outEn, o.st() + ', resets ' + (s.stats.resets - n)]; });
+  for (const v of [5, 12, 20]) T('Ligar com capacitor de 470 uF em ' + v + ' V', 'pd100', (o, s) => { s.world.cap = true; const n = s.stats.resets, e = liga(o, v); return [e === 'LIGADA' || !s.outEn, e + ', pico ' + Math.max(...(s.capture ? s.capture.i : [0])).toFixed(0) + ' A, resets ' + (s.stats.resets - n)]; });
+  T('Fonte externa de 14 V antes de ligar', 'pd100', (o, s) => { s.world.ext = true; o.step(100); o.cmd('liga'); o.step(400); return [o.st() === 'FALHA:RETORNO DE CARGA' && !s.outEn, o.st()]; });
+  T('Fonte externa de 14 V com a saída ligada', 'pd100', (o, s) => { liga(o, 5); s.world.ext = true; const t = s.ms; o.step(500); return [o.st().startsWith('FALHA') && !s.outEn, o.st() + ' em ' + (o.when(/OUT_EN = 0/, t) - t).toFixed(0) + ' ms, VBUS chegou a ' + Math.max(...s.history.slice(-55).map((q) => q.vbus)).toFixed(1) + ' V']; });
+  T('INA226 para de responder com a saída ligada', 'pd100', (o, s) => { liga(o, 12); s.world.inaMute = true; const t = s.ms; o.step(500); return [o.st() === 'FALHA:SEM MEDICAO' && !s.outEn, o.st() + ' em ' + (o.when(/OUT_EN = 0/, t) - t).toFixed(0) + ' ms']; });
+  T('INA226 mudo: recusa ligar', 'pd100', (o, s) => { s.world.inaMute = true; o.step(200); o.cmd('liga'); o.step(500); return [o.st() === 'FALHA:SEM MEDICAO' && !o.when(/OUT_EN = 1/), o.st()]; });
+  T('Sem display a fonte funciona e o display volta', 'pd100', (o, s) => { s.world.oledMute = true; o.step(500); const e = liga(o, 9); s.world.oledMute = false; o.step(2500); const f = s.oled.frames; o.step(1000); return [e === 'LIGADA' && s.oled.frames > f && s.stats.resets === 1, e + ', telas/s ' + (s.oled.frames - f)]; });
+  T('Tirar e recolocar o cabo', 'pd100', (o, s) => { liga(o, 20); s.world.loadA = 1; o.step(200); s.plug(false); o.step(500); const p = s.powered; s.world.loadA = 0; s.plug(true); o.step(1200); return [!p && o.st() === 'PRONTA' && !s.outEn && s.supply().level === 0, 'apagou, voltou: ' + o.st()]; });
+  T('Ida e volta por todas as tensões, 3 vezes', 'pd100', (o, s) => { let n = 0; for (let k = 0; k < 3; k++) for (const v of [9, 20, 5, 15, 12]) { o.cmd('tensao ' + v); o.step(900); if (o.st() === 'PRONTA' && Math.abs(s.board.vbus - v) < 0.3) n++; } return [n === 15 && !s.outEn, n + ' de 15']; });
+  T('Console: comandos inválidos são recusados', 'pd100', (o, s) => { const a = [o.cmd('limite 9000'), o.cmd('tensao 7'), o.cmd('xyz'), o.cmd('x'.repeat(100), 120)]; return [/recusado/.test(a[0]) && /recusado/.test(a[1]) && /desconhecido/.test(a[2]) && a[3] === '' && /ok/.test(o.cmd('limite 800')), a.join(' | ')]; });
+  T('60 s ligada com carga: sem reset nem desligamento', 'pd100', (o, s) => { liga(o, 15); s.world.loadA = 1.5; o.step(60000); return [o.st() === 'LIGADA' && s.stats.resets === 1, o.st() + ', maior volta do laço ' + (s.stats.maxLoop / 16000).toFixed(2) + ' ms']; });
+  return out;
+}
+</script>
+<script>
+'use strict';
+const BIN = Uint8Array.from(atob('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'), (c) => c.charCodeAt(0));
+const $ = (id) => document.getElementById(id), br = (v, n) => (Math.abs(v) < 0.5 * 10 ** -n ? 0 : v).toFixed(n).replace('.', ',');
+let sim, speed = 1, paused = false, queue = [], turned = 0, ser = '', real = 0;
+function boot(charger) {
+  sim = new Simulator(BIN); sim.world.charger = charger || $('charger').value; queue = []; turned = 0; ser = ''; $('log').textContent = ''; $('ser').textContent = '';
+  sim.onLog = (t, k, s) => { const d = document.createElement('div'), b = document.createElement('b'); d.className = k; b.textContent = br(t / 1000, 3) + ' s  '; d.append(b, s); $('log').append(d); if ($('log').childElementCount > 300) $('log').firstChild.remove(); $('log').scrollTop = 1e9; };
+  sim.onSerial = (c) => { ser = (ser + c).slice(-4000); };
+  sync();
+}
+for (const k in CHARGERS) $('charger').add(new Option(CHARGERS[k].name, k));
+$('charger').value = 'pd100';
+function sync() { const w = sim.world; $('charger').value = w.charger; $('load').value = w.loadA; $('loadv').textContent = br(w.loadA, 1) + ' A'; for (const b of $('faults').children) b.setAttribute('aria-pressed', b.dataset.k === 'unplug' ? !w.plugged : w[b.dataset.k]); }
+const later = (ms, f) => { queue.push({ t: sim.ms + ms, f }); queue.sort((a, b) => a.t - b.t); };
+const click = (hold) => { sim.press(true); later(hold || 100, () => sim.press(false)); };
+const turn = (n) => { sim.turn(n); turned += n; };
+/* ---- controles ---- */
+$('left').onclick = () => turn(-1); $('right').onclick = () => turn(1);
+$('knob').onpointerdown = (e) => { $('knob').setPointerCapture(e.pointerId); sim.press(true); };
+$('knob').onpointerup = $('knob').onpointercancel = () => { if (sim.world.button) later(30, () => sim.press(false)); };
+$('knob').onkeydown = (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); sim.press(true); } if (e.key === 'ArrowRight') turn(1); if (e.key === 'ArrowLeft') turn(-1); };
+$('knob').onkeyup = (e) => { if (e.key === ' ' || e.key === 'Enter') later(30, () => sim.press(false)); };
+$('knob').addEventListener('wheel', (e) => { e.preventDefault(); turn(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+$('charger').onchange = (e) => sim.setCharger(e.target.value);
+$('load').oninput = (e) => { sim.world.loadA = +e.target.value; sync(); };
+$('faults').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; if (k === 'unplug') sim.plug(!sim.world.plugged); else sim.world[k] = !sim.world[k]; sync(); };
+$('conf').onsubmit = (e) => { e.preventDefault(); if ($('cmd').value.trim()) { sim.send($('cmd').value.trim() + '\r'); $('cmd').value = ''; } };
+$('reset').onclick = () => { boot(); say('Placa reiniciada.'); };
+$('pause').onclick = () => { paused = !paused; $('pause').setAttribute('aria-pressed', paused); };
+$('slow').onclick = () => { speed = speed === 1 ? 0.1 : 1; $('slow').setAttribute('aria-pressed', speed !== 1); };
+const say = (s) => { $('cap').textContent = s; };
+const DEMO = [
+  [0, 'O cabo USB-C foi ligado. A placa parte em 5 V e o firmware confere a tensão antes de liberar o painel.'],
+  [2500, 'Girando o encoder até 20 V. Só o cursor muda; nada foi pedido ao carregador ainda.', () => turn(4)],
+  [4500, 'Clique: o firmware pede 20 V ao carregador, com a saída desligada.', () => click()],
+  [7000, 'Outro clique: programa o corte no medidor INA226 e só então liga a saída.', () => click()],
+  [9500, 'Carga de 1,5 A. Veja a corrente e a potência no display.', () => { sim.world.loadA = 1.5; }],
+  [12500, 'Carga de 2,4 A, acima do limite de 2,25 A. O firmware tolera 0,5 s e desliga.', () => { sim.world.loadA = 2.4; }],
+  [16000, 'Carga retirada. Um clique limpa a falha: a fonte nunca religa sozinha.', () => { sim.world.loadA = 0; click(); }],
+  [18500, 'Saída ligada de novo.', () => click()],
+  [20500, 'Agora 4 A de uma vez. O INA226 corta direto no hardware, sem esperar o meio segundo. Veja a lupa.', () => { sim.world.loadA = 4; }],
+  [25000, 'Carga retirada, falha limpa e saída ligada outra vez.', () => { sim.world.loadA = 0; click(); later(1200, () => click()); }],
+  [28500, 'Curto franco! A tensão despenca tão rápido que a placa pode apagar antes do corte. Dos dois jeitos, a saída fica desligada.', () => { sim.world.short = true; }],
+  [33500, 'Curto retirado. A saída não religa sozinha. Fim da demonstração: agora é com você.', () => { sim.world.short = false; }],
+];
+$('demo').onclick = () => { boot('pd100'); paused = false; $('pause').setAttribute('aria-pressed', false); for (const [t, s, f] of DEMO) later(t, () => { say(s); if (f) f(); sync(); }); };
+/* ---- avanço do tempo ---- */
+function advance(ms) { const end = sim.ms + ms, t0 = performance.now(); while (sim.ms < end) { const q = queue[0]; const to = Math.min(end, q ? Math.max(q.t, sim.ms) : end, sim.ms + 5); if (to > sim.ms) sim.run(to * 16000); if (q && sim.ms >= q.t) { queue.shift(); q.f(); } if (ms < 1000 && performance.now() - t0 > 40) break; } }
+let last = 0;
+function frame(t) { const dt = Math.min(50, t - last); last = t; if (!paused) { const a = performance.now(); advance(dt * speed); real = real * 0.95 + 0.05 * (performance.now() - a) / dt; } draw(); requestAnimationFrame(frame); }
+/* ---- desenho ---- */
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function oled() {
+  const g = $('oled').getContext('2d'), o = sim.oled; g.fillStyle = '#05070a'; g.fillRect(0, 0, 512, 256);
+  if (!o.on || !o.pump || !sim.powered) return; g.fillStyle = '#9fe8ff';
+  for (let p = 0; p < 8; p++) for (let x = 0; x < 128; x++) { const b = o.ram[p * 128 + x]; for (let k = 0; k < 8; k++) if ((b >> k & 1) !== (o.inv ? 1 : 0)) { const X = o.remap ? x : 127 - x, Y = o.scan ? p * 8 + k : 63 - p * 8 - k; g.fillRect(X * 4, Y * 4, 3.6, 3.6); } }
+}
+function chart(id, o) {
+  const cv = $(id), W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1; if (!W) return;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const L = 34, R = W - 8, T = 8, B = H - 20, x = (v) => L + (v - o.x0) / (o.x1 - o.x0) * (R - L), y = (v) => B - (v - o.y0) / (o.y1 - o.y0) * (B - T);
+  g.font = '12px system-ui'; g.lineWidth = 1; g.fillStyle = css('--ink2'); g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let v = o.y0; v <= o.y1 + 1e-9; v += o.dy) { g.strokeStyle = css(v === 0 ? '--axis' : '--grid'); g.beginPath(); g.moveTo(L, y(v)); g.lineTo(R, y(v)); g.stroke(); g.fillText(br(v, o.dy < 1 ? 1 : 0), L - 6, y(v)); }
+  g.textBaseline = 'top'; g.textAlign = 'center'; for (let v = Math.ceil(o.x0 / o.dx) * o.dx; v <= o.x1; v += o.dx) g.fillText(br(v, 0) + (o.unit || ''), Math.min(x(v), R - 12), B + 5);
+  if (o.mark != null) { g.strokeStyle = css('--ink2'); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x(o.mark), T); g.lineTo(x(o.mark), B); g.stroke(); g.setLineDash([]); }
+  g.save(); g.beginPath(); g.rect(L, 0, R - L, H); g.clip();
+  for (const s of o.series) { g.strokeStyle = css(s.c); g.lineWidth = s.w || 2; g.lineJoin = 'round'; g.beginPath(); let pen = false; for (const d of o.data) { const v = s.f(d), X = x(o.t(d)); if (v == null || X < L - 4) { pen = false; continue; } if (pen) g.lineTo(X, y(v)); else g.moveTo(X, y(v)); pen = true; } g.stroke(); }
+  g.restore();
+  const tip = cv.nextElementSibling;
+  if (cv.mx != null && o.data.length) { const tv = o.x0 + (cv.mx - L) / (R - L) * (o.x1 - o.x0); let b = null, bd = 1e9; for (const d of o.data) { const e = Math.abs(o.t(d) - tv); if (e < bd) { bd = e; b = d; } }
+    if (b && cv.mx >= L) { g.strokeStyle = css('--ink2'); g.lineWidth = 1; g.beginPath(); g.moveTo(x(o.t(b)), T); g.lineTo(x(o.t(b)), B); g.stroke(); tip.style.display = 'block'; tip.innerHTML = br(o.t(b), 2) + (o.unit || ' s') + '<br>' + o.series.map((s) => s.f(b) == null ? '' : s.n + ': ' + br(s.f(b), 2)).filter(Boolean).join('<br>'); const l = x(o.t(b)) + 10; tip.style.left = Math.min(l, W - tip.offsetWidth - 4) + 'px'; tip.style.top = '6px'; } } else tip.style.display = 'none';
+}
+for (const id of ['c1', 'c2', 'c3', 'c4']) { $(id).onpointermove = (e) => { $(id).mx = e.offsetX; }; $(id).onpointerleave = () => { $(id).mx = null; }; }
+const nice = (m, st) => { for (const s of st) if (m <= s[0]) return s; return st[st.length - 1]; };
+let frames = 0;
+function draw() {
+  frames++; oled(); $('ledS').classList.toggle('on', !!sim.ledS); $('ledO').classList.toggle('on', !!sim.ledO); $('mark').style.transform = 'rotate(' + turned * 15 + 'deg)'; $('knob').classList.toggle('down', sim.world.button);
+  if (frames % 3) return;
+  const h = sim.history, l = h[h.length - 1] || { vbus: 0, vout: 0, i: 0 }, s = sim.supply();
+  if (frames % 6 === 0) { $('tv').textContent = br(l.vbus, 2) + ' V'; $('to').textContent = br(l.vout, 2) + ' V'; $('ti').textContent = br(l.i, 2) + ' A'; $('ts').textContent = !sim.powered ? 'sem energia' : STATES[s.state] + (s.state === 5 ? ': ' + FAULTS[s.fault].toLowerCase() : ''); if ($('ser').textContent !== ser) { $('ser').textContent = ser.replace(/\r/g, ''); $('ser').scrollTop = 1e9; } $('perf').textContent = 'Instruções executadas: ' + Math.round(sim.instructions / 1e6) + ' milhões. Pilha usada: ' + (0x20002000 - sim.stats.minSp) + ' de 1024 bytes reservados. Uso do seu computador: ' + Math.round(real * 100) + ' %.'; }
+  const x1 = Math.max(20, sim.ms / 1000), x0 = x1 - 20, v = h.filter((d) => d.t >= x0 - 0.1);
+  chart('c1', { x0, x1, dx: 5, unit: ' s', y0: 0, y1: 25, dy: 5, data: v, t: (d) => d.t, series: [{ n: 'Entrada', c: '--s1', f: (d) => d.vbus }, { n: 'Saída', c: '--s2', f: (d) => d.vout }] });
+  const mi = nice(Math.max(1, ...v.map((d) => d.i)), [[1, 1, 0.5], [3, 3, 1], [5, 5, 1], [10, 10, 2], [20, 20, 5], [100, 100, 20]]);
+  chart('c2', { x0, x1, dx: 5, unit: ' s', y0: 0, y1: mi[1], dy: mi[2], data: v, t: (d) => d.t, series: [{ n: 'Limite', c: '--ink2', w: 1.5, f: (d) => d.lim }, { n: 'Corrente', c: '--s3', f: (d) => d.i }] });
+  const c = sim.capture; if (c && c !== draw.c) { draw.c = c; draw.d = c.v.map((q, k) => ({ t: (k - c.pre) * 0.01, o: c.o[k], i: c.i[k] })); $('fw').textContent = c.why; $('fs').textContent = 'Aos ' + br(c.t / 1000, 3) + ' s. O zero é o instante do acontecimento.'; }
+  const d = c ? draw.d : [], mx = nice(Math.max(1, ...d.map((q) => q.i)), [[1, 1, 0.5], [3, 3, 1], [5, 5, 1], [10, 10, 5], [20, 20, 5], [50, 50, 10], [100, 100, 25], [200, 200, 50], [400, 400, 100]]);
+  chart('c3', { x0: -12, x1: 6, dx: 2, unit: ' ms', y0: 0, y1: 24, dy: 8, mark: 0, data: d, t: (q) => q.t, series: [{ n: 'Saída', c: '--s2', f: (q) => q.o }] });
+  chart('c4', { x0: -12, x1: 6, dx: 2, unit: ' ms', y0: 0, y1: mx[1], dy: mx[2], mark: 0, data: d, t: (q) => q.t, series: [{ n: 'Corrente', c: '--s3', f: (q) => q.i }] });
+  if (frames % 60 === 0 && document.querySelector('details').open) $('tab').innerHTML = '<table><tr><th>Tempo (s)</th><th>Entrada (V)</th><th>Saída (V)</th><th>Corrente (A)</th></tr>' + v.filter((q, k) => k % 50 === 0).map((q) => '<tr><td>' + [br(q.t, 1), br(q.vbus, 2), br(q.vout, 2), br(q.i, 2)].join('</td><td>') + '</td></tr>').join('') + '</table>';
+}
+boot(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

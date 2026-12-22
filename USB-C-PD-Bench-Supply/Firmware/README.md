@@ -96,7 +96,7 @@ cmake --build build/tests
 ctest --test-dir build/tests
 ```
 
-As 102 verificações passaram com o código compilado para Cortex-M0+ e executado em um interpretador de instruções local. Os comandos acima, com compilador nativo, ainda não foram executados. Os módulos que acessam periféricos não têm teste.
+As 102 verificações passaram com o código compilado para Cortex-M0+ e executado em um interpretador de instruções local. Os comandos acima, com compilador nativo, ainda não foram executados. Os módulos que acessam periféricos só foram exercitados na [simulação](../Simula%C3%A7%C3%A3o), com periféricos modelados.
 
 ## Pinos
 

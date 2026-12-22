@@ -57,12 +57,15 @@ Escrito em C11, com acesso direto aos registradores (CMSIS, sem HAL).
 
 Ocupa 9244 bytes de flash (14 %) e 2860 bytes de RAM (35 %). Compila sem avisos e a lógica sem hardware passou em 102 verificações. Uso, gravação e limitações em [Firmware/README.md](Firmware/README.md).
 
+O firmware também pode ser visto funcionando em um [simulador que roda no navegador](Simula%C3%A7%C3%A3o).
+
 ## Pastas
 
 | Pasta | Conteúdo |
 |---|---|
 | [Hardware](Hardware) | projeto `USB_PD_Bench.PrjPcb`, bibliotecas, [BOM](Hardware/BOM.csv) e [arquivos de fabricação](Hardware/Fabrication) |
 | [Firmware](Firmware) | código do STM32, com instruções de uso, compilação e gravação |
+| [Simulação](Simula%C3%A7%C3%A3o) | página que executa o firmware com a placa modelada, com display, gráficos e falhas |
 | [Docs](Docs) | [decisões e cálculos](Docs/design-notes.md), [PCB](Docs/pcb.md) e [verificação do esquemático](Docs/schematic-verification.md) |
 | [Datasheets](Datasheets) | links para os documentos dos componentes |
 
