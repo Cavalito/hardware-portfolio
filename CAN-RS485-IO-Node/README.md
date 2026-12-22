@@ -51,6 +51,8 @@ Camadas, regras e verificação em [Docs/pcb.md](Docs/pcb.md). Há também um [d
 |---|---|
 | [Hardware](Hardware) | projeto `NoIO.PrjPcb`, bibliotecas, [BOM](Hardware/BOM.csv) e [arquivos de fabricação](Hardware/Fabrication) |
 | [Firmware](Firmware) | código do STM32, com o mapa Modbus, as mensagens CAN e as instruções de compilação |
+| [Mecânica](Mec%C3%A2nica) | caixa para trilho DIN (STL e STEP) e montagem 3D interativa |
+| [Simulação](Simula%C3%A7%C3%A3o) | três módulos no mesmo cabo, executando o firmware em RS-485 ou CAN |
 | [Docs](Docs) | [cálculos](Docs/calculations.md), [decisões](Docs/design-decisions.md), [PCB](Docs/pcb.md) e [verificação do esquemático](Docs/schematic-verification.md) |
 | [Datasheets](Datasheets) | links para os documentos dos componentes |
 

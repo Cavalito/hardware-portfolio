@@ -58,6 +58,8 @@ ESP-IDF com PlatformIO. Compila sem avisos e passa nos testes de lógica no PC. 
 |---|---|
 | [Hardware](Hardware) | projeto `CampoNode.PrjPcb`, bibliotecas, [BOM](Hardware/BOM.csv) e [arquivos de fabricação](Hardware/Fabrication) |
 | [Firmware](Firmware) | código do ESP32-C3, [formato dos dados](Firmware/docs/payload.md) e [roteiro de bancada](Firmware/docs/teste_bancada.md) |
+| [Mecânica](Mec%C3%A2nica) | caixa de campo para impressão 3D (STL e STEP) e montagem 3D interativa |
+| [Simulação](Simula%C3%A7%C3%A3o) | três nós executando o firmware e enviando ao mesmo gateway |
 | [Docs](Docs) | [cálculos](Docs/calculations.md), [decisões](Docs/design-decisions.md), [PCB](Docs/pcb.md) e [verificação do esquemático](Docs/schematic-verification.md) |
 | [Datasheets](Datasheets) | links para os documentos dos componentes |
 

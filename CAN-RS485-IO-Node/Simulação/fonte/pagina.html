@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador do nó CAN e RS-485</title>
+<style>
+:root{--plane:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--bad:#dc3c3d;--pcb:#17342b;--btn:#efefef}
+@media(prefers-color-scheme:dark){:root{--plane:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--s1:#338ced;--s2:#e76624;--s3:#00a888;--pcb:#12291f;--btn:#2a2a2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 8px}p{margin:0}
+.sub{color:var(--ink2);font-size:14px}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px;min-width:0}
+.board{background:var(--pcb);color:#e8f1ec;border-color:transparent}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--axis);border-radius:7px;padding:7px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--ink2)}button.main{background:var(--s1);border-color:var(--s1);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--ink2)}label.f select{color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:7px;padding:7px;width:100%}
+input[type=range]{width:100%;accent-color:var(--s1)}
+#cap{min-height:46px;border-left:3px solid var(--s1);padding:2px 0 2px 12px;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile span{display:block;font-size:13px;color:var(--ink2)}.tile strong{font-size:21px;font-weight:600;white-space:nowrap}
+canvas.ch{width:100%;display:block;touch-action:pan-y}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-bottom:4px}.leg i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:12.5px;padding:5px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:2;line-height:1.35}
+#log,#ser,#conv{height:230px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#log div b{font-weight:400;color:var(--ink2)}.falha,.aviso{color:var(--bad)}
+.two{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.con{display:flex;gap:8px;margin-top:8px}.con input{flex:1;min-width:0;background:var(--plane);border:1px solid var(--axis);border-radius:7px;padding:7px 9px}
+.gl{grid-column:1/-1}.gl>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 28px}.gl h3{font-size:14px;margin:4px 0 6px;color:var(--ink2);font-weight:600}dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:14px}dt{font-weight:600;white-space:nowrap}dd{margin:0;color:var(--ink2)}
+details{grid-column:1/-1;font-size:14px}details ul{margin:8px 0 0;padding-left:20px}summary{cursor:pointer}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:3px 14px 3px 0;text-align:right;font-weight:400}th{color:var(--ink2)}
+@media(max-width:820px){main,.two,.gl>div{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:12px}}
+
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:36px}.seg button+button{border-left:1px solid var(--axis)}
+.mestre{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:16px;align-items:start}
+.mestre table{width:100%}.mestre td,.mestre th{text-align:left;padding:5px 10px 5px 0;font-size:14px}.mestre td.t{color:var(--ink2);font-size:13px}
+.bits{display:inline-flex;gap:4px}.bits button{min-height:32px;width:34px;padding:0;font-size:13px}.bits button[aria-pressed=true]{background:var(--s1);border-color:var(--s1);color:#fff}
+.rede{display:grid;gap:0}#fio{width:100%;height:118px;display:block}
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mod{background:var(--pcb);color:#e8f1ec;border-radius:10px;padding:12px;border:2px solid transparent;transition:border-color .15s}.mod.fala{border-color:#ff9d5c}.mod.ouve{border-color:#6db4ff}
+.mod header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.mod h2{margin:0;font-size:16px}.tag{font-size:12.5px;color:#c5d8cf;min-height:18px}
+.leds{display:flex;gap:14px;font-size:13px;margin:4px 0 10px}.led i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#3a4a43;margin-right:5px;vertical-align:-1px}
+.led.on i{background:var(--c);box-shadow:0 0 9px var(--c)}
+.io{display:grid;grid-template-columns:auto repeat(4,1fr);gap:6px;align-items:center;font-size:13px}
+.mod button{background:#24483c;border-color:#3b6a5a;color:#fff;min-height:34px;padding:2px 6px;font-size:13px}.mod button[aria-pressed=true]{background:#e8f1ec;color:#17342b}
+.lamp{height:34px;border-radius:7px;border:1px solid #3b6a5a;display:grid;place-items:center;color:#8fa89d}.lamp.on{background:#ffd34d;color:#3a2c00;border-color:#ffd34d;box-shadow:0 0 12px #ffd34d88}
+.dip{display:flex;gap:3px;background:#a3282a;border-radius:5px;padding:5px 6px;width:max-content}.dip button{width:20px;min-height:36px;padding:0;background:#5f1416;border:0;border-radius:3px;position:relative;font-size:0}.dip button::after{content:"";position:absolute;left:3px;right:3px;height:14px;bottom:3px;background:#f3f3f3;border-radius:2px}.dip button[aria-pressed=true]{background:#5f1416}.dip button[aria-pressed=true]::after{bottom:auto;top:3px}
+.mod .l2{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap;font-size:12.5px;color:#c5d8cf}
+.mod select{background:#24483c;color:#fff;border:1px solid #3b6a5a;border-radius:7px;padding:6px;font-size:13px;width:100%}
+#conv div{padding:1px 0}#conv b{font-weight:600}#conv .me{color:var(--s1)}#conv .mo{color:var(--s2)}#conv code{color:var(--ink2);font:inherit}
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.two{grid-column:auto}
+@media(max-width:820px){.mods,.mestre{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Simulador do nó CAN e RS-485</h1><p class="sub">Três módulos e um mestre no mesmo cabo. Cada módulo executa o firmware compilado, instrução por instrução.</p></div>
+ <div class="row"><button class="main" id="demo">Rodar demonstração</button><button id="reset">Recomeçar</button><button id="pause" aria-pressed="false">Pausar</button></div>
+</header>
+<section class="card"><p id="cap" aria-live="polite">Clique em “Rodar demonstração” ou mexa nos controles.</p></section>
+<div class="row"><span class="seg" id="tipo" role="group" aria-label="Tipo de rede"><button data-v="0">RS-485 (Modbus)</button><button data-v="1">CAN</button></span>
+ <span class="seg" id="vel" role="group" aria-label="Velocidade do tempo"><button data-v="1">Tempo real</button><button data-v="0.1">10× mais lento</button><button data-v="0.01">100× mais lento</button></span></div>
+<div class="rede">
+<section class="card mestre" id="mestre"><div><h2>Mestre (controlador do painel)</h2>
+ <div class="row" style="margin-bottom:10px"><button id="mon" aria-pressed="true">Mestre ligado</button><button id="curto" aria-pressed="false">Cabo em curto</button><button id="crc" aria-pressed="false">Enviar com erro</button></div>
+ <label style="display:flex;gap:8px;font-size:14px;align-items:start"><input type="checkbox" id="regra" style="margin-top:4px">Ligar os módulos entre si: a entrada E1 de cada um aciona a saída S1 do próximo (1→2→3→1)</label><p class="sub" id="lat" style="margin-top:6px"></p></div>
+ <table><thead><tr><th>Módulo</th><th>Ordem para as saídas</th><th>O que o mestre sabe dele</th></tr></thead><tbody id="mt"></tbody></table></section>
+<canvas id="fio" role="img" aria-label="Cabo da rede com a mensagem em curso"></canvas>
+<div class="mods" id="mods"></div>
+</div>
+<section class="card"><h2>Lupa no cabo: <span id="lt">os bits da mensagem</span></h2><p class="sub" id="ls"></p><div class="wrap"><canvas class="ch" id="lupa" style="height:150px"></canvas></div></section>
+<div class="two">
+ <section class="card"><h2>A conversa</h2><div id="conv"></div></section>
+ <section class="card"><h2>Acontecimentos nos módulos</h2><div id="log"></div></section>
+</div>
+<section class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Linha do tempo</h2><span class="seg" id="sel" role="group" aria-label="Módulo mostrado"><button data-v="0">Módulo 1</button><button data-v="1">Módulo 2</button><button data-v="2">Módulo 3</button></span></div>
+ <div class="leg"><span><i style="background:var(--s1)"></i>Mestre falando</span><span><i style="background:var(--s2)"></i>Módulo falando</span><span><i style="background:var(--s3)"></i>Entrada ou saída ligada</span></div>
+ <div class="wrap"><canvas class="ch" id="tempo" style="height:252px"></canvas><div class="tip"></div></div></section>
+<section class="card"><h2>Console do módulo 1 (conector J3)</h2><pre id="ser" style="height:120px"></pre></section>
+<section class="card gl"><h2>O que significa cada sigla</h2><div><div><h3>A rede</h3><dl><dt>Mestre</dt><dd>O controlador que comanda os módulos. Num painel seria um CLP.</dd><dt>CLP</dt><dd>Controlador lógico programável, o computador do painel elétrico.</dd><dt>RS-485</dt><dd>Par de fios em que um equipamento fala por vez. O bit é a diferença entre os fios A e B.</dd><dt>Modbus RTU</dt><dd>Idioma usado no RS-485. O mestre pergunta e o módulo chamado responde.</dd><dt>CAN</dt><dd>Par de fios criado para carros. Qualquer um pode falar; se dois falam juntos, vence o menor identificador.</dd><dt>CRC</dt><dd>Conta feita sobre a mensagem. Se não bater, a mensagem é descartada.</dd><dt>kbit/s</dt><dd>Mil bits por segundo, a velocidade da conversa.</dd><dt>Bus-off</dt><dd>O módulo se retira do CAN depois de muitos erros e tenta voltar em 1 s.</dd></dl></div><div><h3>O módulo</h3><dl><dt>E1 a E4</dt><dd>Entradas: recebem 24 V de um botão ou sensor.</dd><dt>S1 a S4</dt><dd>Saídas: ligam lâmpadas, relés ou válvulas de 24 V.</dd><dt>Chave DIP</dt><dd>Oito chavinhas. 1 a 6 dão o endereço, 7 a velocidade e 8 escolhe RS-485 ou CAN.</dd><dt>RUN</dt><dd>LED verde. Pisca enquanto o programa roda.</dd><dt>ERR</dt><dd>LED vermelho. Aceso quando há algum aviso.</dd><dt>COM</dt><dd>LED amarelo. Pisca a cada mensagem válida do mestre.</dd><dt>RESET</dt><dd>Botão que reinicia. A chave DIP só é lida na partida.</dd></dl></div><div><h3>Componentes e sinais</h3><dl><dt>STM32</dt><dd>Microcontrolador da placa. É ele que executa o firmware.</dd><dt>DRV8803</dt><dd>Chip que liga as saídas e corta em caso de curto.</dd><dt>FAULT</dt><dd>Aviso do DRV8803 de que houve curto ou calor.</dd><dt>DO_EN_N</dt><dd>Ordem do firmware: 0 habilita as saídas, 1 bloqueia todas.</dd><dt>Optoacoplador</dt><dd>Liga a entrada ao microcontrolador por luz, sem contato elétrico.</dd><dt>Cristal</dt><dd>Peça que dá o ritmo exato do relógio. O CAN depende dele.</dd><dt>Watchdog</dt><dd>Vigia que reinicia o microcontrolador se o programa travar.</dd><dt>µs, ms</dt><dd>Microssegundo e milissegundo: um segundo tem 1 milhão de µs e mil ms.</dd></dl></div></div></section>
+<details><summary>Ver a linha do tempo em tabela</summary><div id="tab" style="margin-top:8px"></div></details>
+<details><summary>O que é real e o que é aproximado nesta simulação</summary><ul>
+<li><b>Real:</b> o binário do firmware, igual nos três módulos. Endereços, respostas, bloqueios e LEDs saem dele.</li>
+<li><b>Modelado pelos nomes e endereços oficiais dos registradores:</b> relógio, interrupções, conversor analógico, seriais, CAN e watchdog. Detalhes finos do chip podem ser diferentes.</li>
+<li><b>Os bits no cabo</b> são os de verdade, com paridade, CRC e bits de enchimento. O formato elétrico é ideal: sem reflexão, ruído nem atraso do cabo.</li>
+<li><b>Aproximado:</b> fonte, cargas, optoacopladores e DRV8803, com valores de catálogo. Quando dois equipamentos discordam no CAN, o efeito dos erros é simplificado.</li>
+<li><b>O mestre não faz parte do projeto.</b> É um programa desta página. No firmware atual um módulo não comanda o outro direto: quem faz a ponte é o mestre.</li></ul><p class="sub" id="perf" style="margin-top:8px"></p></details>
+</main>
+<script>/*MOTOR*/</script>
+<script>/*REDE*/</script>
+<script>/*CENARIOS*/</script>
+<script>
+'use strict';
+const BIN = Uint8Array.from(atob('/*BIN*/'), (c) => c.charCodeAt(0));
+/*TELA*/
+</script>
+</body>
+</html>
