@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampoNode - configuração</title>
+<style>
+  :root { --bg:#f4f6f2; --card:#fff; --ink:#1d2a1f; --mute:#5d6b60; --line:#d7ded5; --acc:#2f7d3a; --warn:#b5481f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141a15; --card:#1d251e; --ink:#e4ece5; --mute:#9aa99c; --line:#2f3a30; --acc:#5fbf6b; --warn:#f08a5d; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0; flex:1; }
+  main { max-width:760px; margin:0 auto; padding:0 12px 40px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:12px; }
+  h2 { font-size:15px; margin:0 0 10px; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; }
+  button.sec { background:transparent; color:var(--acc); }
+  button.danger { border-color:var(--warn); background:transparent; color:var(--warn); }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:8px; }
+  .kv { border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .kv b { display:block; font-size:20px; font-variant-numeric:tabular-nums; }
+  .kv span { color:var(--mute); font-size:12px; }
+  label { display:flex; flex-direction:column; font-size:12px; color:var(--mute); gap:3px; }
+  input, select { font:inherit; padding:7px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); width:100%; }
+  code, .mono { font-family: ui-monospace, Consolas, monospace; font-size:13px; word-break:break-all; }
+  #log { height:160px; overflow:auto; white-space:pre-wrap; background:var(--bg); border-radius:6px; padding:8px; }
+  .pill { padding:3px 10px; border-radius:99px; font-size:13px; border:1px solid var(--line); }
+  .ok { color:var(--acc); } .bad { color:var(--warn); }
+  progress { width:100%; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 10px; padding:10px; }
+  legend { color:var(--mute); font-size:12px; padding:0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 CampoNode</h1>
+  <span id="state" class="pill">desconectado</span>
+  <button id="btnConnect">Conectar</button>
+</header>
+<main>
+  <section id="unsupported" hidden>
+    <b class="bad">Este navegador não tem Web Bluetooth.</b>
+    Use o Chrome (Android, Windows, macOS, Linux) ou, no iPhone, o app <i>Bluefy</i>.
+    A página precisa ser aberta por https:// ou como arquivo local.
+  </section>
+
+  <section>
+    <h2>Como usar</h2>
+    Aperte <b>RESET</b> no CampoNode (o LED azul pisca 3 vezes e depois a cada 2 s). Por 3 minutos ele aceita conexão.
+    Toque em <b>Conectar</b> e escolha <code>CampoNode-XXXX</code>.
+  </section>
+
+  <section>
+    <h2>Leituras</h2>
+    <div class="grid" id="readings"><div class="kv"><span>conecte para ver</span></div></div>
+    <div class="row" style="margin-top:10px">
+      <button class="sec" data-cmd="status">Atualizar</button>
+      <button class="sec" data-cmd="measure" data-then="status">Medir agora</button>
+      <button data-cmd="send">Medir e transmitir</button>
+      <button class="sec" data-cmd="join">Refazer join</button>
+      <button class="sec" data-cmd="i2c">Procurar I²C</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Rede LoRaWAN (cadastro)</h2>
+    <p style="margin-top:0">Cadastre no TTN/ChirpStack como <b>OTAA, LoRaWAN 1.0.3, AU915 (FSB 2)</b> com estes valores:</p>
+    <div class="mono" id="keys">—</div>
+    <div class="row" style="margin-top:8px"><button class="sec" id="btnKeys" disabled>Mostrar chaves</button><button class="sec" id="btnCopy" disabled>Copiar</button></div>
+  </section>
+
+  <section>
+    <h2>Configuração</h2>
+    <form id="cfg">
+      <fieldset><legend>Geral</legend><div class="grid">
+        <label>Nome<input name="name" maxlength="23"></label>
+        <label>Intervalo (min)<input name="interval_min" type="number" min="1" max="1440"></label>
+        <label>PIN do BLE (vazio = sem)<input name="ble_pin" maxlength="7" placeholder="inalterado"></label>
+      </div></fieldset>
+      <fieldset><legend>LoRaWAN</legend><div class="grid">
+        <label>DevEUI (vazio = do rádio)<input name="dev_eui" class="mono"></label>
+        <label>JoinEUI / AppEUI<input name="join_eui" class="mono"></label>
+        <label>AppKey<input name="app_key" class="mono" placeholder="******** = inalterada"></label>
+        <label>Sub-banda AU915<select name="subband"><option value="0">todos os canais</option>
+          <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+        <label>ADR<select name="adr"><option value="1">ligado</option><option value="0">desligado</option></select></label>
+        <label>DR inicial<input name="dr" type="number" min="0" max="6"></label>
+        <label>Uplink confirmado<select name="confirmed"><option value="0">não</option><option value="1">sim</option></select></label>
+        <label>Porta dos dados<input name="port" type="number" min="1" max="223"></label>
+      </div></fieldset>
+      <fieldset><legend>Sonda RS-485 (Modbus)</legend><div class="grid">
+        <label>Ativa<select name="modbus_en"><option value="1">sim</option><option value="0">não</option></select></label>
+        <label>Tipo<select name="modbus_preset"><option value="1">Solo 7 em 1</option><option value="0">Genérica</option></select></label>
+        <label>Endereço<input name="modbus_addr" type="number" min="1" max="247"></label>
+        <label>Baud<select name="modbus_baud"><option>2400</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>115200</option></select></label>
+        <label>1º registrador<input name="modbus_start" type="number" min="0" max="65535"></label>
+        <label>Quantidade<input name="modbus_count" type="number" min="1" max="8"></label>
+        <label>Aquecimento (ms)<input name="probe_warmup_ms" type="number" min="100" max="10000"></label>
+      </div></fieldset>
+      <fieldset><legend>Pluviômetro e sensor de solo</legend><div class="grid">
+        <label>Pluviômetro<select name="rain_en"><option value="1">ativo</option><option value="0">desligado</option></select></label>
+        <label>mm por basculada<input name="rain_mm_per_tip" type="number" step="0.01" min="0.01" max="5"></label>
+        <label>Sensor capacitivo<select name="soil_en"><option value="1">ativo</option><option value="0">desligado</option></select></label>
+        <label>Seco (mV)<input name="soil_dry_mv" type="number" min="0" max="3300"></label>
+        <label>Molhado (mV)<input name="soil_wet_mv" type="number" min="0" max="3300"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button type="button" class="sec" data-cmd="cal dry" data-then="config">Calibrar seco (no ar)</button><button type="button" class="sec" data-cmd="cal wet" data-then="config">Calibrar molhado (na água)</button></div>
+      </fieldset>
+      <fieldset><legend>Bateria</legend><div class="grid">
+        <label>Baixa: sem 12 V (mV)<input name="low_batt_mv" type="number" min="3000" max="4200"></label>
+        <label>Crítica: intervalo ×4 (mV)<input name="crit_batt_mv" type="number" min="2900" max="4200"></label>
+      </div></fieldset>
+      <div class="row"><button type="submit" id="btnSave" disabled>Salvar configuração</button><button type="button" class="sec" data-cmd="config">Recarregar</button></div>
+    </form>
+  </section>
+
+  <section>
+    <h2>Atualizar firmware (OTA)</h2>
+    <p style="margin-top:0">Escolha o <code>firmware.bin</code> (GitHub Actions → artefato <i>camponode-firmware</i>). Leva ~3 min; mantenha o celular perto.</p>
+    <div class="row"><input type="file" id="otaFile" accept=".bin" style="flex:1"><button id="btnOta" disabled>Enviar</button></div>
+    <progress id="otaProg" value="0" max="1" hidden></progress>
+  </section>
+
+  <section>
+    <h2>Avançado</h2>
+    <div class="row">
+      <input id="raw" placeholder="comando (help)" style="flex:1"><button class="sec" id="btnRaw" disabled>Enviar</button>
+      <button class="danger" data-cmd="reboot">Reiniciar</button>
+      <button class="danger" data-cmd="factory" data-confirm="Apagar toda a configuração (inclusive a AppKey)?">Fábrica</button>
+    </div>
+    <div id="log" style="margin-top:8px"></div>
+  </section>
+</main>
+<script>
+const SVC = "6e430001-7a6d-4c4e-8f2b-43616d706f4e";
+const U = n => `6e43000${n}-7a6d-4c4e-8f2b-43616d706f4e`;
+let dev, chCmd, chResp, chOtaCtl, chOtaDat, buf = "", waiters = [], busy = Promise.resolve();
+const $ = s => document.querySelector(s);
+const log = t => { const l = $("#log"); l.textContent += t + "\n"; l.scrollTop = l.scrollHeight; };
+
+if (!navigator.bluetooth) $("#unsupported").hidden = false;
+
+function setConnected(on) {
+  $("#state").textContent = on ? "conectado: " + dev.name : "desconectado";
+  $("#state").className = "pill " + (on ? "ok" : "");
+  $("#btnConnect").textContent = on ? "Desconectar" : "Conectar";
+  document.querySelectorAll("[data-cmd], #btnSave, #btnKeys, #btnRaw, #btnOta, #btnCopy").forEach(b => b.disabled = !on);
+}
+
+function onNotify(e) {
+  buf += new TextDecoder().decode(e.target.value);
+  let i;
+  while ((i = buf.indexOf("\n")) >= 0) {
+    const line = buf.slice(0, i); buf = buf.slice(i + 1);
+    const w = waiters.shift();
+    if (w) w(line); else log("« " + line);
+  }
+}
+
+function send(cmd, timeout = 8000) {
+  const run = () => new Promise(async (res, rej) => {
+    const t = setTimeout(() => { waiters = waiters.filter(x => x !== done); rej(new Error("sem resposta")); }, timeout);
+    const done = l => { clearTimeout(t); res(l); };
+    waiters.push(done);
+    log("» " + cmd);
+    try { await chCmd.writeValueWithResponse(new TextEncoder().encode(cmd)); } catch (e) { clearTimeout(t); rej(e); }
+  });
+  const p = busy.then(run, run);
+  busy = p.catch(() => {});
+  return p;
+}
+
+async function connect() {
+  if (dev && dev.gatt.connected) { dev.gatt.disconnect(); return; }
+  dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }, { namePrefix: "CampoNode" }], optionalServices: [SVC] });
+  dev.addEventListener("gattserverdisconnected", () => { setConnected(false); log("desconectado"); });
+  const srv = await (await dev.gatt.connect()).getPrimaryService(SVC);
+  [chCmd, chResp, chOtaCtl, chOtaDat] = await Promise.all([2, 3, 4, 5].map(n => srv.getCharacteristic(U(n))));
+  await chResp.startNotifications();
+  chResp.addEventListener("characteristicvaluechanged", onNotify);
+  setConnected(true);
+  const cfg = JSON.parse(await send("config"));
+  if (cfg.pin_set) {
+    const pin = prompt("PIN do CampoNode:");
+    log(await send("auth " + pin));
+  }
+  fillCfg(cfg);
+  showStatus(await send("status"));
+}
+
+function showStatus(txt) {
+  let s; try { s = JSON.parse(txt); } catch { log(txt); return; }
+  const items = [
+    ["Bateria", s.vbat_mv ? (s.vbat_mv / 1000).toFixed(2) + " V" : "—"],
+    ["Rede", s.joined ? "conectado" : "sem join"],
+    ["Ar", s.air_temp_c !== undefined ? s.air_temp_c.toFixed(1) + " °C" : "—"],
+    ["Umidade do ar", s.air_rh !== undefined ? s.air_rh.toFixed(0) + " %" : "—"],
+    ["Solo (capacitivo)", s.soil_pct !== undefined ? s.soil_pct.toFixed(1) + " % (" + s.soil_mv + " mV)" : "—"],
+    ["Chuva no intervalo", s.rain_mm !== undefined ? s.rain_mm.toFixed(1) + " mm" : "—"],
+    ["Sonda RS-485", s.probe_ok === undefined ? "desligada" : s.probe_ok ? (s.probe_regs || []).join(" · ") : "sem resposta"],
+    ["Último sinal", s.rssi ? s.rssi + " dBm / SNR " + s.snr : "—"],
+    ["Uplinks", s.uplinks],
+    ["Firmware", s.fw + " · " + s.rak],
+  ];
+  $("#readings").innerHTML = items.map(([k, v]) => `<div class="kv"><b>${v}</b><span>${k}</span></div>`).join("");
+}
+
+function fillCfg(c) {
+  const f = $("#cfg");
+  for (const [k, v] of Object.entries(c)) if (f.elements[k]) f.elements[k].value = v;
+  f.elements.ble_pin.value = "";
+}
+
+async function saveCfg(ev) {
+  ev.preventDefault();
+  const f = $("#cfg"), o = {};
+  for (const el of f.elements) {
+    if (!el.name || el.value === "") continue;
+    o[el.name] = el.type === "number" || el.tagName === "SELECT" && !isNaN(el.value) ? Number(el.value) : el.value;
+  }
+  for (const k of ["name", "dev_eui", "join_eui", "app_key", "ble_pin"]) if (o[k] !== undefined) o[k] = String(f.elements[k].value);
+  const r = await send("set " + JSON.stringify(o));
+  log(r);
+  alert(r === "ok" ? "Configuração salva." : "Erro: " + r);
+  fillCfg(JSON.parse(await send("config")));
+}
+
+async function showKeys() {
+  const k = JSON.parse(await send("keys"));
+  $("#keys").innerHTML = `DevEUI: <b>${k.dev_eui}</b><br>JoinEUI: <b>${k.join_eui}</b><br>AppKey: <b>${k.app_key}</b>`;
+}
+
+async function ota() {
+  const file = $("#otaFile").files[0];
+  if (!file) return alert("Escolha o arquivo .bin");
+  const data = new Uint8Array(await file.arrayBuffer());
+  if (data[0] !== 0xe9) return alert("Isto não parece um firmware ESP32 (.bin)");
+  const prog = $("#otaProg"); prog.hidden = false; prog.max = data.length; prog.value = 0;
+  const ctl = t => new Promise((res, rej) => {
+    const tm = setTimeout(() => rej(new Error("sem resposta do OTA")), 15000);
+    waiters.push(l => { clearTimeout(tm); l.startsWith("ota erro") ? rej(new Error(l)) : res(l); });
+    chOtaCtl.writeValueWithResponse(new TextEncoder().encode(t)).catch(rej);
+  });
+  try {
+    log(await ctl("begin " + data.length));
+    const CH = 240;
+    for (let off = 0; off < data.length; off += CH) {
+      await chOtaDat.writeValueWithResponse(data.slice(off, off + CH));
+      prog.value = off + CH;
+    }
+    log(await ctl("end"));
+    alert("Firmware enviado. O CampoNode vai reiniciar.");
+  } catch (e) {
+    log("OTA falhou: " + e.message);
+    alert("OTA falhou: " + e.message);
+  }
+}
+
+$("#btnConnect").onclick = () => connect().catch(e => log("erro: " + e.message));
+$("#cfg").onsubmit = e => saveCfg(e).catch(err => log("erro: " + err.message));
+$("#btnKeys").onclick = () => showKeys().catch(e => log("erro: " + e.message));
+$("#btnCopy").onclick = () => navigator.clipboard.writeText($("#keys").innerText);
+$("#btnOta").onclick = () => ota();
+$("#btnRaw").onclick = () => send($("#raw").value).then(r => log("« " + r)).catch(e => log("erro: " + e.message));
+document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = async () => {
+  if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
+  try {
+    const r = await send(b.dataset.cmd);
+    if (b.dataset.cmd === "status") showStatus(r);
+    else if (b.dataset.cmd === "config") fillCfg(JSON.parse(r));
+    else log("« " + r);
+    if (b.dataset.then === "status") setTimeout(async () => showStatus(await send("status")), 6000);
+    if (b.dataset.then === "config") fillCfg(JSON.parse(await send("config")));
+  } catch (e) { log("erro: " + e.message); }
+});
+setConnected(false);
+</script>
+</body>
+</html>

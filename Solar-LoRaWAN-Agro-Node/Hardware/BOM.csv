@@ -1,0 +1,51 @@
+﻿Item;Qtd;Designadores;Valor;Descrição;Fabricante;Código do fabricante;Footprint pretendido
+1;1;C1;4.7µF 25V;Capacitor cerâmico 0805, X5R ou X7R;a definir;a definir;CAP_0805_2012
+2;1;C2;10µF 10V;Capacitor cerâmico 0805, X5R ou X7R;a definir;a definir;CAP_0805_2012
+3;2;C3, C4;4.7µF 10V;Capacitor cerâmico 0603, X5R ou X7R;a definir;a definir;CAP_0603_1608
+4;3;C5, C9, C11;10µF 10V;Capacitor cerâmico 0603, X5R ou X7R;a definir;a definir;CAP_0603_1608
+5;9;C6, C7, C10, C12, C13, C19, C20, C21, C22;100nF;Capacitor cerâmico 0402, X7R 16 V ou mais;a definir;a definir;CAP_0402_1005
+6;2;C8, C16;1µF;Capacitor cerâmico 0402, X7R 16 V ou mais;a definir;a definir;CAP_0402_1005
+7;2;C14, C15;NC;Capacitor 0402 NP0, não montar: posição de ajuste da antena;a definir;a definir;CAP_0402_1005
+8;1;C17;22µF 10V;Capacitor cerâmico 0805, X5R ou X7R;a definir;a definir;CAP_0805_2012
+9;1;C18;22µF 25V;Capacitor cerâmico 0805, X5R ou X7R;a definir;a definir;CAP_0805_2012
+10;1;D1;USBLC6-2SC6;Proteção ESD para USB (LCSC C7519);STMicroelectronics;USBLC6-2SC6;SOT23-6
+11;1;D2;B5819WS;Diodo Schottky 1 A 40 V (LCSC C191023);a definir;a definir;SOD-323
+12;2;D3, D7;SS34;Diodo Schottky 3 A 40 V (LCSC C8678);a definir;a definir;D_SMA
+13;1;D4;LED vermelho;LED 0603;a definir;a definir;LED_0603_1608
+14;1;D5;LED verde;LED 0603;a definir;a definir;LED_0603_1608
+15;1;D6;LED azul;LED 0603;a definir;a definir;LED_0603_1608
+16;1;D8;SM712;TVS para RS-485, conferir pinagem (LCSC C172881);a definir;a definir;SOT-23-3
+17;1;F1;PTC 200mA;Fusível rearmável PTC 200 mA, 16 V ou mais, 1206;a definir;a definir;RES_1206_3216
+18;1;J1;TYPE-C-31-M-12;Conector USB-C 2.0 de 16 pinos (LCSC C2765186);Korean Hroparts;TYPE-C-31-M-12;TYPE-C-31-M-12-Footprint-1
+19;1;J2;JST PH 2P (bateria);Conector JST PH 2 vias (bateria);JST;S2B-PH-K-S;JST-S2B-PH-K-S_V
+20;2;J3, J7;Borne 3,5 mm 2P;Borne de parafuso, passo 3,5 mm, entrada lateral;a definir;a definir;TB_1x02_P3.50mm_H
+21;1;J4;U.FL-R-SMT-1;Conector de antena U.FL (LCSC C88374);Hirose;U.FL-R-SMT-1;U.FL-R-SMT-1
+22;1;J5;Borne 3,5 mm 4P;Borne de parafuso, passo 3,5 mm, entrada lateral;a definir;a definir;TB_1x04_P3.50mm_H
+23;1;J6;Borne 3,5 mm 3P;Borne de parafuso, passo 3,5 mm, entrada lateral;a definir;a definir;TB_1x03_P3.50mm_H
+24;1;J8;SM04B-SRSS-TB (Qwiic);Conector JST SH 4 vias (Qwiic);JST;SM04B-SRSS-TB;JST_SH_SM04B-SRSS-TB
+25;1;L1;22µH 1A;Indutor 22 µH, corrente de saturação de 1 A ou mais (LCSC C167224);a definir;a definir;L_4030
+26;2;Q1, Q2;AO3401A;MOSFET canal P 30 V (LCSC C15127);Alpha & Omega;AO3401A;SOT-23-3
+27;1;Q3;AO3400A;MOSFET canal N 30 V (LCSC C20917);Alpha & Omega;AO3400A;SOT-23-3
+28;2;R1, R2;5.1k 1%;Resistor 0402 1 %;a definir;a definir;RES_0402_1005
+29;1;R3;1.8k 1%;Resistor 0402 1 %;a definir;a definir;RES_0402_1005
+30;1;R4;1.5k 1%;Resistor 0402 1 %;a definir;a definir;RES_0402_1005
+31;1;R5;46.4k 1%;Resistor 0402 1 %;a definir;a definir;RES_0402_1005
+32;5;R6, R11, R12, R15, R17;10k;Resistor 0402 5 %;a definir;a definir;RES_0402_1005
+33;2;R7, R8;2.2k;Resistor 0402 5 %;a definir;a definir;RES_0402_1005
+34;2;R9, R10;470k 1%;Resistor 0402 1 %;a definir;a definir;RES_0402_1005
+35;4;R13, R14, R25, R26;4.7k;Resistor 0402 5 %;a definir;a definir;RES_0402_1005
+36;4;R16, R21, R28, R29;1k;Resistor 0402 5 %;a definir;a definir;RES_0402_1005
+37;1;R18;0R;Resistor 0402 5 %;a definir;a definir;RES_0402_1005
+38;3;R19, R20, R22;100k;Resistor 0402 5 %;a definir;a definir;RES_0402_1005
+39;1;R23;191k 1%;Resistor 0402 1 %;a definir;a definir;RES_0402_1005
+40;1;R24;10k 1%;Resistor 0402 1 %;a definir;a definir;RES_0402_1005
+41;1;R27;120R;Resistor 0402 5 %;a definir;a definir;RES_0402_1005
+42;1;SW1;RESET (TL3342);Tecla táctil RESET;E-Switch;TL3342 (definir força);SW_TL3342
+43;1;SW2;BOOT (TL3342);Tecla táctil BOOT;E-Switch;TL3342 (definir força);SW_TL3342
+44;1;U1;BQ24074RGTR;Carregador Li-ion 1S com power-path (LCSC C54313);Texas Instruments;BQ24074RGTR;QFN-16-1EP_3x3mm_P0.5mm_EP1.7mm
+45;1;U2;RT9080-33GJ5;LDO 3,3 V 600 mA (LCSC C841192);Richtek;RT9080-33GJ5;FP-RT9080-33GJ5-IPC_A
+46;1;U3;ESP32-C3-MINI-1-N4;Módulo ESP32-C3, 4 MB, BLE (LCSC C2838502);Espressif;ESP32-C3-MINI-1-N4;FP-ESP32-C3-MINI-1-H4-MFG
+47;1;U4;RAK3172-9-SM-NI;Módulo LoRaWAN, saída RF por pino (LCSC C5329968);RAKwireless;RAK3172-9-SM-NI;RAK3172-SM-NI
+48;1;U5;MT3608;Conversor boost 1,2 MHz (LCSC C84817);Aerosemi;MT3608;SOT23-6
+49;1;U6;SP3485EN-L/TR;Transceptor RS-485 3,3 V (LCSC C8963);MaxLinear;SP3485EN-L/TR;SOIC-8_3.9x4.9mm_P1.27mm
+50;1;U7;SHT40-AD1B-R3;Sensor de temperatura e umidade (LCSC C2761280);Sensirion;SHT40-AD1B-R3;DFN-4_1.5x1.5_SHT4x

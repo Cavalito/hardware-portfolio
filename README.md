@@ -6,7 +6,7 @@ Aqui eu reúno projetos completos de hardware embarcado: a escolha dos component
 
 [LinkedIn](https://www.linkedin.com/in/heitormlopes/) · [Currículo Lattes](https://busca-cv-lattes.cnpq.br/curriculo/1667620324470882)
 
-> *Hi, I'm Heitor Lopes, an electronics and telecommunications engineer from Brazil. This is my electronics portfolio: boards designed in Altium Designer, with schematics, layout, design calculations and STM32 firmware.*
+> *Hi, I'm Heitor Lopes, an electronics and telecommunications engineer from Brazil. This is my electronics portfolio: boards designed in Altium Designer, with schematics, layout, design calculations, and STM32 and ESP32 firmware.*
 
 ## Projetos
 
@@ -14,6 +14,7 @@ Aqui eu reúno projetos completos de hardware embarcado: a escolha dos component
 |---|---|---|
 | [![Fonte USB-C PD](USB-C-PD-Bench-Supply/Docs/img/pcb-3d.png)](USB-C-PD-Bench-Supply) | **[Fonte de bancada USB-C PD](USB-C-PD-Bench-Supply)**<br>5 a 20 V, até 3 A, a partir de um carregador USB-C | USB Power Delivery, medição com INA226, STM32G031, 70 x 50 mm |
 | [![Nó CAN e RS-485](CAN-RS485-IO-Node/Docs/img/pcb-3d.png)](CAN-RS485-IO-Node) | **[Nó de E/S industrial CAN e RS-485](CAN-RS485-IO-Node)**<br>4 entradas e 4 saídas de 24 V | Proteção contra surtos, Modbus RTU, CAN, STM32G0B1, 90 x 65 mm |
+| [![CampoNode](Solar-LoRaWAN-Agro-Node/Docs/img/pcb-3d.png)](Solar-LoRaWAN-Agro-Node) | **[CampoNode: nó agrícola LoRaWAN solar](Solar-LoRaWAN-Agro-Node)**<br>mede solo, ar e chuva e envia por LoRaWAN AU915 | Baixo consumo, bateria e painel solar, RS-485 com 12 V, Bluetooth, ESP32-C3, 50 x 48 mm |
 
 ## Organização
 
@@ -23,25 +24,25 @@ Todos os projetos seguem a mesma estrutura:
 projeto/
 ├── README.md      visão geral
 ├── Hardware/      projeto do Altium, bibliotecas, BOM e arquivos de fabricação
-├── Firmware/      código em C11 para STM32, com CMake
+├── Firmware/      código em C para STM32 (CMake) ou ESP32 (ESP-IDF)
 ├── Docs/          esquemático em PDF, imagens, cálculos e detalhes da PCB
 └── Datasheets/    links para os documentos dos componentes
 ```
 
 ## Situação
 
-| Etapa | Fonte USB-C PD | Nó CAN e RS-485 |
-|---|---|---|
-| Esquemático | pronto | pronto |
-| PCB e arquivos de fabricação | prontos | prontos |
-| Firmware | compila, não testado em placa | compila, não testado em placa |
-| Protótipo | a fabricar | a fabricar |
+| Etapa | Fonte USB-C PD | Nó CAN e RS-485 | CampoNode |
+|---|---|---|---|
+| Esquemático | pronto | pronto | pronto |
+| PCB e arquivos de fabricação | prontos | prontos | prontos |
+| Firmware | compila, não testado em placa | compila, não testado em placa | compila, não testado em placa |
+| Protótipo | a fabricar | a fabricar | a fabricar |
 
 Nada foi fabricado ou medido em bancada: os valores vêm de cálculo e dos datasheets.
 
 ## Ferramentas
 
-Altium Designer 25, GNU Arm Embedded Toolchain 14.2, CMake e Ninja.
+Altium Designer 25, GNU Arm Embedded Toolchain 14.2, CMake, Ninja e PlatformIO com ESP-IDF.
 
 ## Terceiros
 
