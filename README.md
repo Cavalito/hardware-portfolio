@@ -1,13 +1,17 @@
 # Hardware Portfolio
 
-Projetos de eletrônica feitos no Altium Designer, do esquemático ao firmware: placas de 4 camadas, arquivos de fabricação, cálculos e código para STM32.
+Olá! Eu sou o **Heitor Lopes** e este é o meu portfólio de eletrônica.
 
-> *Electronics projects designed in Altium Designer, from schematic to firmware: 4-layer boards, fabrication files, design calculations and STM32 code.*
+Aqui eu reúno projetos completos de hardware embarcado: a escolha dos componentes, o esquemático, a placa e o firmware. Cada um traz também os cálculos e os arquivos de fabricação, para quem quiser entender como foi pensado.
+
+> *Hi, I'm Heitor Lopes. This is my electronics portfolio: boards designed in Altium Designer, with schematics, layout, design calculations and STM32 firmware.*
+
+## Projetos
 
 | | Projeto | Destaques |
 |---|---|---|
-| [![Fonte USB-C PD](01-usb-c-pd-bench-supply/Docs/img/pcb-3d.png)](01-usb-c-pd-bench-supply) | **[01 · Fonte de bancada USB-C PD](01-usb-c-pd-bench-supply)**<br>5 a 20 V, até 3 A, a partir de um carregador USB-C | USB Power Delivery, medição com INA226, STM32G031, 70 x 50 mm |
-| [![Nó CAN e RS-485](02-can-rs485-io-node/Docs/img/pcb-3d.png)](02-can-rs485-io-node) | **[02 · Nó de E/S industrial CAN e RS-485](02-can-rs485-io-node)**<br>4 entradas e 4 saídas de 24 V | Proteção contra surtos, Modbus RTU, CAN, STM32G0B1, 90 x 65 mm |
+| [![Fonte USB-C PD](USB-C-PD-Bench-Supply/Docs/img/pcb-3d.png)](USB-C-PD-Bench-Supply) | **[Fonte de bancada USB-C PD](USB-C-PD-Bench-Supply)**<br>5 a 20 V, até 3 A, a partir de um carregador USB-C | USB Power Delivery, medição com INA226, STM32G031, 70 x 50 mm |
+| [![Nó CAN e RS-485](CAN-RS485-IO-Node/Docs/img/pcb-3d.png)](CAN-RS485-IO-Node) | **[Nó de E/S industrial CAN e RS-485](CAN-RS485-IO-Node)**<br>4 entradas e 4 saídas de 24 V | Proteção contra surtos, Modbus RTU, CAN, STM32G0B1, 90 x 65 mm |
 
 ## Organização
 
@@ -24,7 +28,7 @@ projeto/
 
 ## Situação
 
-| Etapa | 01 | 02 |
+| Etapa | Fonte USB-C PD | Nó CAN e RS-485 |
 |---|---|---|
 | Esquemático | pronto | pronto |
 | PCB e arquivos de fabricação | prontos | prontos |
