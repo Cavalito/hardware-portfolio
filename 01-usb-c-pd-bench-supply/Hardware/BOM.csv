@@ -4,7 +4,7 @@ C2, C15, C17;3;1uF 50V;Capacitor cerâmico 1uF 50V X5R 0603;Murata;GRM188R61H105
 C3, C10;2;10uF 50V;Capacitor cerâmico 10uF 50V X5R 1206;Murata;GRM31CR61H106KA12L;CAP 1206_3216;;Sim;confirmar codigo no distribuidor
 C6, C7;2;22uF 10V;Capacitor cerâmico 22uF 10V X5R 0805;Murata;GRM21BR61A226ME44L;CAP 0805_2012;;Sim;confirmar codigo no distribuidor
 C18, C19, C20;3;10nF 50V;Capacitor cerâmico 10nF 50V X7R 0603;Murata;GRM188R71H103KA01D;CAP 0603_1608;;Sim;confirmar codigo no distribuidor
-D1, D6;2;SMBJ22A;TVS 600 W Vwm 22 V Vc 35,5 V;Vishay;SMBJ22A-E3/52;DO-214AA_SMB;SMBJ22A.pdf;Sim;codigo montado pela regra do datasheet: confirmar
+D1, D6;2;SMBJ20A;TVS 600 W Vwm 20 V Vc 32,4 V;Vishay;SMBJ20A-E3/52;DO-214AA_SMB;SMBJ20A.pdf;Sim;codigo montado pela regra do datasheet: confirmar
 D2;1;TPD2E2U06;Proteção ESD 2 canais 5,5 V;Texas Instruments;TPD2E2U06DCKR;SC-70-3_DCK;TPD2E2U06.pdf;Sim;codigo consta no datasheet
 D3, D7;2;LED verde;LED verde 0603;Lite-On;LTST-C190GKT;LED 0603_1608;;Sim;confirmar codigo no distribuidor
 D4;1;BZT52C12;Zener 12 V 500 mW: limita Vgs;Diodes Inc.;BZT52C12-7-F;SOD-123;BZT52C12.pdf;Sim;codigo montado pela regra do datasheet: confirmar

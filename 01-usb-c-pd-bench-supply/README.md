@@ -55,7 +55,7 @@ Escrito em C11, com acesso direto aos registradores (CMSIS, sem HAL).
 - A saída só liga com a tensão conferida e o corte por sobrecorrente programado.
 - Desliga por sobrecorrente, subtensão, sobretensão, corrente reversa ou falha de medição.
 
-Ocupa 9200 bytes de flash (14 %) e 2856 bytes de RAM (35 %). Compila sem avisos e a lógica sem hardware passou em 92 verificações. Uso, gravação e limitações em [Firmware/README.md](Firmware/README.md).
+Ocupa 9244 bytes de flash (14 %) e 2860 bytes de RAM (35 %). Compila sem avisos e a lógica sem hardware passou em 102 verificações. Uso, gravação e limitações em [Firmware/README.md](Firmware/README.md).
 
 ## Pastas
 

@@ -1,7 +1,7 @@
 #include "adc.h"
 #include "board.h"
+#include "cc_filter.h"
 #include "console.h"
-#include "convert.h"
 #include "i2c.h"
 #include "ina226.h"
 #include "input.h"
@@ -12,16 +12,15 @@
 #define MEASURE_MS       10U
 #define VERIFY_MS        500U
 #define METER_TIMEOUT_MS 50U
-#define CC_FILTER        16U
 
 static supply_t supply;
 static supply_input_t in;
+static cc_filter_t cc_filter;
 
 static void measure(uint32_t now)
 {
     static uint32_t last, last_verify, last_good, vbus_good;
-    static uint32_t cc_filtered;
-    static bool cc_started, metered;
+    static bool metered;
     uint32_t cc_mv;
 
     if (now - last < MEASURE_MS) {
@@ -32,11 +31,7 @@ static void measure(uint32_t now)
     if (adc_read(&in.vbus_mv, &cc_mv)) {
         vbus_good = now;
         in.vbus_valid = true;
-        /* A comunicação PD passa pelo mesmo fio: usa-se a média. */
-        cc_filtered = cc_started ? cc_filtered - cc_filtered / CC_FILTER + cc_mv
-                                 : cc_mv * CC_FILTER;
-        cc_started = true;
-        in.cc_limit_ma = convert_cc_limit_ma(cc_filtered / CC_FILTER);
+        in.cc_limit_ma = cc_filter_update(&cc_filter, cc_mv, now);
     } else if (now - vbus_good >= METER_TIMEOUT_MS) {
         in.vbus_valid = false;
     }
@@ -99,7 +94,8 @@ int main(void)
     i2c_init();
     (void)adc_init();
     input_init();
-    in.cc_limit_ma = convert_cc_limit_ma(0U);
+    cc_filter_init(&cc_filter, board_millis());
+    in.cc_limit_ma = cc_filter.limit_ma;
     supply_init(&supply, board_millis());
 
     console_print("\r\nFonte USB-C PD. Ultimo reset: ");

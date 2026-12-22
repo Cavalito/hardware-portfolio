@@ -15,7 +15,7 @@ Documentos dos fabricantes usados no projeto. Os direitos pertencem aos respecti
 - [FTSH](FTSH.pdf)
 - [INA226](INA226.pdf)
 - [PEC11R](PEC11R.pdf)
-- [SMBJ22A](SMBJ22A.pdf)
+- [SMBJ20A](SMBJ20A.pdf)
 - [SRP4020TA](SRP4020TA.pdf)
 - [SSD1306](SSD1306.pdf)
 - [STM32G031K8T6](STM32G031K8T6.pdf)

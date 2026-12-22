@@ -20,6 +20,7 @@ add_executable(usb_pd_bench
     Src/ssd1306.c
     Src/ui.c
     Src/convert.c
+    Src/cc_filter.c
     Src/supply.c
     Src/text.c)
 

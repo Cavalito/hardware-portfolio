@@ -48,7 +48,7 @@ Perda a 3 A e 5 V: 9 × 20 mΩ = 0,18 W por MOSFET. Com 4,75 V de VBUS, Vgs cai 
 ### INA226 e shunt
 
 - Modo comum: até 36 V em operação e 40 V absoluto. O VBUS nominal é 20 V.
-- O grampo da TVS é 35,5 V a 16,9 A, dentro do limite do INA226.
+- O grampo da TVS (SMBJ20A) é 32,4 V a 18,5 A, dentro do limite do INA226.
 - Fundo de escala: 81,92 mV / 10 mΩ = 8,19 A. A 3 A: 30 mV e 0,09 W. A 5 A: 50 mV e 0,25 W (shunt de 1 W).
 - RS1 tem 4 terminais. R18 e R19 saem só dos terminais de sensor.
 
@@ -57,7 +57,7 @@ Perda a 3 A e 5 V: 9 × 20 mΩ = 0,18 W por MOSFET. Com 4,75 V de VBUS, Vgs cai 
 - Entrada de 3,8 a 32 V, máximo absoluto 35 V.
 - Ondulação com 20 V e 3,3 µH: (20 − 3,3) × 3,3 / (20 × 3,3 µH × 1,1 MHz) = 0,76 A.
 - O exemplo do datasheet usa 3,9 µH. O critério de 30 a 50 % de 2 A dá de 2,5 a 4,2 µH a 20 V, então 3,3 µH serve.
-- O grampo da TVS (35,5 V a 16,9 A) passa 0,5 V do máximo absoluto do buck. Só ocorreria num surto dessa intensidade.
+- O grampo da TVS (32,4 V a 18,5 A) fica 2,6 V abaixo do máximo absoluto do buck. A ruptura começa em 22,2 V, acima dos 21 V que o USB PD admite no nível de 20 V.
 
 ### Medidas pelo ADC
 

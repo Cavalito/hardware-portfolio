@@ -1,5 +1,6 @@
 /* Testes das conversões, do texto e da máquina de estados. */
 #include <stdio.h>
+#include "cc_filter.h"
 #include "convert.h"
 #include "supply.h"
 #include "text.h"
@@ -313,9 +314,65 @@ static void test_panel(void)
     CHECK(s.state == SUPPLY_READY);
 }
 
+/* Lê o CC a cada 10 ms, como a placa, com a saída em 5 V na mesma base de tempo. */
+static void run_cc(cc_filter_t *f, uint32_t cc_mv, uint32_t ms)
+{
+    for (; ms >= 10U; ms -= 10U) {
+        in.cc_limit_ma = cc_filter_update(f, cc_mv, in.now_ms);
+        run(10);
+    }
+}
+
+static void test_cc_filter(void)
+{
+    cc_filter_t f;
+
+    start_ready();
+    cc_filter_init(&f, in.now_ms);
+    CHECK(f.limit_ma == 500);
+    run_cc(&f, 1680, 400);
+    CHECK(in.cc_limit_ma == 500);
+    run_cc(&f, 1680, 200);
+    CHECK(in.cc_limit_ma == 3000);
+
+    supply_request_on(&s, in.now_ms);
+    run(1);
+    in.arm = ARM_OK;
+    run(1);
+    in.vout_mv = 5000;
+    in.iout_ma = 2500;
+    run(200);
+    CHECK(s.state == SUPPLY_ON && s.active_limit_ma == 3000);
+
+    /* Anúncio de 1,5 A por 400 ms, durante a troca de mensagens: não conta. */
+    run_cc(&f, 920, 400);
+    run_cc(&f, 1680, 1000);
+    CHECK(in.cc_limit_ma == 3000 && s.state == SUPPLY_ON);
+
+    /* Leituras isoladas no meio de um quadro PD. */
+    for (int i = 0; i < 100; i++) {
+        run_cc(&f, 50, 10);
+        run_cc(&f, 1680, 90);
+    }
+    CHECK(in.cc_limit_ma == 3000 && s.state == SUPPLY_ON);
+
+    /* Redução verdadeira: o limite cai e a sobrecarga desliga a saída. */
+    run_cc(&f, 920, 600);
+    CHECK(in.cc_limit_ma == 1500 && s.state == SUPPLY_ON);
+    run_cc(&f, 920, 600);
+    CHECK(faulted(FAULT_OVERCURRENT));
+
+    /* Volta do contador de milissegundos. */
+    cc_filter_init(&f, 0xFFFFFF00U);
+    (void)cc_filter_update(&f, 1680, 0xFFFFFF00U);
+    CHECK(cc_filter_update(&f, 1680, 0x000000F0U) == 500);
+    CHECK(cc_filter_update(&f, 1680, 0x000000F4U) == 3000);
+}
+
 int main(void)
 {
     test_convert();
+    test_cc_filter();
     test_text();
     test_negotiation();
     test_turn_on();

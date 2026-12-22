@@ -43,7 +43,7 @@ Console em J3, 115200 8N1, 3,3 V: `ajuda`, `status`, `tensao 5|9|12|15|20`, `lim
 
 O watchdog reinicia o MCU em cerca de 0,5 s se o laço principal parar. Reset, HardFault e exceções não previstas deixam a saída desligada e o pedido em 5 V.
 
-Limites iniciais: 9 V 1,67 A; 12 V 1,5 A; 15 V 1,8 A; 20 V 2,25 A; em 5 V, o valor anunciado no pino CC. O limite volta ao inicial a cada troca de tensão e não fica gravado.
+Limites iniciais: 9 V 1,67 A; 12 V 1,5 A; 15 V 1,8 A; 20 V 2,25 A; em 5 V, o valor anunciado no pino CC, que só é aceito depois de 0,5 s estável: o PD 3.0 troca esse anúncio por instantes durante a comunicação. O limite volta ao inicial a cada troca de tensão e não fica gravado.
 
 ## Compilar
 
@@ -54,7 +54,7 @@ cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake
 cmake --build build
 ```
 
-Saída em `build/`: `usb_pd_bench.elf`, `.hex` e `.bin`. Com `-Os`: 9200 bytes de flash (64 KB) e 2856 bytes de RAM (8 KB), já com 1 KB reservado para a pilha.
+Saída em `build/`: `usb_pd_bench.elf`, `.hex` e `.bin`. Com `-Os`: 9244 bytes de flash (64 KB) e 2860 bytes de RAM (8 KB), já com 1 KB reservado para a pilha.
 
 ## Gravar por SWD
 
@@ -79,6 +79,7 @@ Na primeira vez, use uma fonte de bancada com limite de corrente e nenhuma carga
 | `Inc/board.h`, `Src/board.c` | pinos, relógio, saída, interrupção do ALERT, watchdog |
 | `Src/supply.c` | máquina de estados e proteções, sem hardware |
 | `Src/convert.c`, `Src/text.c` | conversões e texto, sem hardware |
+| `Src/cc_filter.c` | corrente anunciada no CC, sem hardware |
 | `Src/adc.c`, `Src/i2c.c` | periféricos, com tempo limite em toda espera |
 | `Src/ina226.c`, `Src/pd.c`, `Src/ssd1306.c` | INA226, CH224K e display |
 | `Src/input.c`, `Src/console.c`, `Src/ui.c` | encoder, console serial, tela e LEDs |
@@ -87,7 +88,7 @@ Na primeira vez, use uma fonte de bancada com limite de corrente e nenhuma carga
 
 ## Testes
 
-`tests/test_logic.c` cobre as conversões, o texto e a máquina de estados (92 verificações). No computador, com um compilador C nativo:
+`tests/test_logic.c` cobre as conversões, o filtro do CC, o texto e a máquina de estados (102 verificações). No computador, com um compilador C nativo:
 
 ```
 cmake -S tests -B build/tests
@@ -95,7 +96,7 @@ cmake --build build/tests
 ctest --test-dir build/tests
 ```
 
-As 92 verificações passaram com o código compilado para Cortex-M0+ e executado em um interpretador de instruções local. Os comandos acima, com compilador nativo, ainda não foram executados. Os módulos que acessam periféricos não têm teste.
+As 102 verificações passaram com o código compilado para Cortex-M0+ e executado em um interpretador de instruções local. Os comandos acima, com compilador nativo, ainda não foram executados. Os módulos que acessam periféricos não têm teste.
 
 ## Pinos
 
