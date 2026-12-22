@@ -1,10 +1,12 @@
 # Hardware Portfolio
 
-Olá! Eu sou o **Heitor Lopes** e este é o meu portfólio de eletrônica.
+Olá! Eu sou o **Heitor Lopes**, engenheiro eletrônico e de telecomunicações pela PUC Minas e técnico em eletrônica pelo SENAI. Este é o meu portfólio de eletrônica.
 
 Aqui eu reúno projetos completos de hardware embarcado: a escolha dos componentes, o esquemático, a placa e o firmware. Cada um traz também os cálculos e os arquivos de fabricação, para quem quiser entender como foi pensado.
 
-> *Hi, I'm Heitor Lopes. This is my electronics portfolio: boards designed in Altium Designer, with schematics, layout, design calculations and STM32 firmware.*
+[LinkedIn](https://www.linkedin.com/in/heitormlopes/) · [Currículo Lattes](https://busca-cv-lattes.cnpq.br/curriculo/1667620324470882)
+
+> *Hi, I'm Heitor Lopes, an electronics and telecommunications engineer from Brazil. This is my electronics portfolio: boards designed in Altium Designer, with schematics, layout, design calculations and STM32 firmware.*
 
 ## Projetos
 
