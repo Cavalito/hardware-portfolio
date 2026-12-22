@@ -146,14 +146,14 @@ Ajuste CFG2 e CFG3 **antes** de baixar CFG1. Ao trocar de tensão, solte CFG1 pr
 
 ## Limitações
 
-Verificado nos datasheets da pasta `Datasheets/`: funções alternativas e canais de ADC dos pinos, calibração da referência interna, registradores do INA226, endereços I2C, tabela CFG do CH224K e passos do encoder.
+Verificado nos datasheets listados em `Datasheets/`: funções alternativas e canais de ADC dos pinos, calibração da referência interna, registradores do INA226, endereços I2C, tabela CFG do CH224K e passos do encoder.
 
 Não confirmado, conferir na primeira placa:
 
-- O manual de referência do STM32G0 (RM0444) não está na pasta. As sequências de ADC, I2C, TIM3, USART e IWDG usam os nomes do cabeçalho oficial, mas não foram conferidas com o manual. Isso inclui o canal 13 da referência interna.
-- O comando 8Dh/14h, que liga o conversor de tensão do display, não aparece no PDF do SSD1306 da pasta. Sem ele, a maioria dos módulos fica apagada.
+- O manual de referência do STM32G0 (RM0444) não está entre os documentos listados. As sequências de ADC, I2C, TIM3, USART e IWDG usam os nomes do cabeçalho oficial, mas não foram conferidas com o manual. Isso inclui o canal 13 da referência interna.
+- O comando 8Dh/14h, que liga o conversor de tensão do display, não aparece no datasheet do SSD1306 listado. Sem ele, a maioria dos módulos fica apagada.
 - A orientação da imagem no display e o sentido do encoder podem sair invertidos. Ajuste `0xA1, 0xC8` em `ssd1306.c` e `DIRECTION` em `input.c`.
-- Os limiares do pino CC (0,66 e 1,23 V) são os da especificação USB Type-C, que não está na pasta.
+- Os limiares do pino CC (0,66 e 1,23 V) são os da especificação USB Type-C, que não está entre os documentos listados.
 - O CH224K não especifica o tempo entre CFG2/CFG3 e CFG1. Foram usados 20 ms.
 
 Do projeto:

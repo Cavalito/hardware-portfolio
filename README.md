@@ -19,7 +19,7 @@ projeto/
 ├── Hardware/      projeto do Altium, bibliotecas, BOM e arquivos de fabricação
 ├── Firmware/      código em C11 para STM32, com CMake
 ├── Docs/          esquemático em PDF, imagens, cálculos e detalhes da PCB
-└── Datasheets/    documentos dos componentes
+└── Datasheets/    links para os documentos dos componentes
 ```
 
 ## Situação

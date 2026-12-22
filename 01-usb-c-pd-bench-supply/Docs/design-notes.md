@@ -1,6 +1,6 @@
 # Decisões e cálculos
 
-Valores calculados a partir dos datasheets da pasta `Datasheets/`. Nada foi medido.
+Valores calculados a partir dos datasheets listados em `Datasheets/`. Nada foi medido.
 
 ## Decisões
 

@@ -52,7 +52,7 @@ Camadas, regras e verificação em [Docs/pcb.md](Docs/pcb.md). Há também um [d
 | [Hardware](Hardware) | projeto `NoIO.PrjPcb`, bibliotecas, [BOM](Hardware/BOM.csv) e [arquivos de fabricação](Hardware/Fabrication) |
 | [Firmware](Firmware) | código do STM32, com o mapa Modbus, as mensagens CAN e as instruções de compilação |
 | [Docs](Docs) | [cálculos](Docs/calculations.md), [decisões](Docs/design-decisions.md), [PCB](Docs/pcb.md) e [verificação do esquemático](Docs/schematic-verification.md) |
-| [Datasheets](Datasheets) | documentos dos componentes |
+| [Datasheets](Datasheets) | links para os documentos dos componentes |
 
 ## Antes de usar
 

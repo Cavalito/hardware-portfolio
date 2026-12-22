@@ -64,7 +64,7 @@ Ocupa 9244 bytes de flash (14 %) e 2860 bytes de RAM (35 %). Compila sem avisos 
 | [Hardware](Hardware) | projeto `USB_PD_Bench.PrjPcb`, bibliotecas, [BOM](Hardware/BOM.csv) e [arquivos de fabricação](Hardware/Fabrication) |
 | [Firmware](Firmware) | código do STM32, com instruções de uso, compilação e gravação |
 | [Docs](Docs) | [decisões e cálculos](Docs/design-notes.md), [PCB](Docs/pcb.md) e [verificação do esquemático](Docs/schematic-verification.md) |
-| [Datasheets](Datasheets) | documentos dos componentes |
+| [Datasheets](Datasheets) | links para os documentos dos componentes |
 
 ## Situação e próximos passos
 

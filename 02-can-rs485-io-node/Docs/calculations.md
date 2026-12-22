@@ -1,6 +1,6 @@
 # Cálculos
 
-Valores de catálogo lidos nos PDFs da pasta [Datasheets](../Datasheets). Nada aqui foi medido em bancada.
+Valores de catálogo lidos nos datasheets listados em [Datasheets](../Datasheets). Nada aqui foi medido em bancada.
 
 ## 1. Entrada de 9 a 36 V
 
