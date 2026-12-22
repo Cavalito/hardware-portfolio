@@ -2,13 +2,16 @@
 
 Página que executa o firmware compilado da fonte, instrução por instrução, com a placa em volta modelada. O display, os LEDs e o console mostram o que o próprio firmware produz.
 
-![Tela do simulador](simulador.png)
+**[Abrir o simulador](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Simula%C3%A7%C3%A3o/simulador.html)**
+
+[![Tela do simulador](simulador.png)](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Simula%C3%A7%C3%A3o/simulador.html)
 
 ## Como abrir
 
-1. Abra [simulador.html](simulador.html) e clique em **Download raw file** (o GitHub mostra só o código).
-2. Abra o arquivo baixado no navegador. Não precisa instalar nada nem ter internet.
-3. Clique em **Rodar demonstração** ou use o encoder e os controles.
+1. Abra o [simulador](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Simula%C3%A7%C3%A3o/simulador.html) no computador ou no celular.
+2. Clique em **Rodar demonstração** ou use o encoder e os controles.
+
+Para usar sem internet, baixe o [simulador.html](simulador.html) (**Download raw file**) e abra no navegador.
 
 A página traz uma legenda com o significado de cada sigla.
 

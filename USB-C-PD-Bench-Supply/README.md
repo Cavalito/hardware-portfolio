@@ -57,7 +57,7 @@ Escrito em C11, com acesso direto aos registradores (CMSIS, sem HAL).
 
 Ocupa 9244 bytes de flash (14 %) e 2860 bytes de RAM (35 %). Compila sem avisos e a lógica sem hardware passou em 102 verificações. Uso, gravação e limitações em [Firmware/README.md](Firmware/README.md).
 
-O firmware também pode ser visto funcionando em um [simulador que roda no navegador](Simula%C3%A7%C3%A3o).
+O firmware também pode ser visto funcionando no [simulador](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Simula%C3%A7%C3%A3o/simulador.html), direto no navegador. Detalhes em [Simulação](Simula%C3%A7%C3%A3o).
 
 ## Pastas
 

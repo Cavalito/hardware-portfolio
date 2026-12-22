@@ -12,7 +12,7 @@ Aqui eu reúno projetos completos de hardware embarcado: a escolha dos component
 
 | | Projeto | Destaques |
 |---|---|---|
-| [![Fonte USB-C PD](USB-C-PD-Bench-Supply/Docs/img/pcb-3d.png)](USB-C-PD-Bench-Supply) | **[Fonte de bancada USB-C PD](USB-C-PD-Bench-Supply)**<br>5 a 20 V, até 3 A, a partir de um carregador USB-C | USB Power Delivery, medição com INA226, STM32G031, 70 x 50 mm |
+| [![Fonte USB-C PD](USB-C-PD-Bench-Supply/Docs/img/pcb-3d.png)](USB-C-PD-Bench-Supply) | **[Fonte de bancada USB-C PD](USB-C-PD-Bench-Supply)**<br>5 a 20 V, até 3 A, a partir de um carregador USB-C<br>[Abrir o simulador](https://cavalito.github.io/hardware-portfolio/USB-C-PD-Bench-Supply/Simula%C3%A7%C3%A3o/simulador.html) | USB Power Delivery, medição com INA226, STM32G031, 70 x 50 mm |
 | [![Nó CAN e RS-485](CAN-RS485-IO-Node/Docs/img/pcb-3d.png)](CAN-RS485-IO-Node) | **[Nó de E/S industrial CAN e RS-485](CAN-RS485-IO-Node)**<br>4 entradas e 4 saídas de 24 V | Proteção contra surtos, Modbus RTU, CAN, STM32G0B1, 90 x 65 mm |
 | [![CampoNode](Solar-LoRaWAN-Agro-Node/Docs/img/pcb-3d.png)](Solar-LoRaWAN-Agro-Node) | **[CampoNode: nó agrícola LoRaWAN solar](Solar-LoRaWAN-Agro-Node)**<br>mede solo, ar e chuva e envia por LoRaWAN AU915 | Baixo consumo, bateria e painel solar, RS-485 com 12 V, Bluetooth, ESP32-C3, 50 x 48 mm |
 
