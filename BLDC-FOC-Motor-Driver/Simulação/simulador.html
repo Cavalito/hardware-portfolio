@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador do driver de motor BLDC com FOC</title>
+<style>
+:root{--plane:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--bad:#dc3c3d;--pcb:#17342b;--btn:#efefef}
+@media(prefers-color-scheme:dark){:root{--plane:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--s1:#338ced;--s2:#e76624;--s3:#00a888;--pcb:#12291f;--btn:#2a2a2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 8px}p{margin:0}
+.sub{color:var(--ink2);font-size:14px}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px;min-width:0}
+.board{background:var(--pcb);color:#e8f1ec;border-color:transparent}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--axis);border-radius:7px;padding:7px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--ink2)}button.main{background:var(--s1);border-color:var(--s1);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--ink2)}label.f select{color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:7px;padding:7px;width:100%}
+input[type=range]{width:100%;accent-color:var(--s1)}
+#cap{min-height:46px;border-left:3px solid var(--s1);padding:2px 0 2px 12px;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile span{display:block;font-size:13px;color:var(--ink2)}.tile strong{font-size:21px;font-weight:600;white-space:nowrap}
+canvas.ch{width:100%;display:block;touch-action:pan-y}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-bottom:4px}.leg i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:12.5px;padding:5px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:2;line-height:1.35}
+#log,#conv{height:230px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#log div b{font-weight:400;color:var(--ink2)}.falha,.aviso{color:var(--bad)}
+.two{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.con{display:flex;gap:8px;margin-top:8px}.con input{flex:1;min-width:0;background:var(--plane);border:1px solid var(--axis);border-radius:7px;padding:7px 9px}
+.gl{grid-column:1/-1}.gl>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 28px}.gl h3{font-size:14px;margin:4px 0 6px;color:var(--ink2);font-weight:600}dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:14px}dt{font-weight:600;white-space:nowrap}dd{margin:0;color:var(--ink2)}
+details{grid-column:1/-1;font-size:14px}details ul{margin:8px 0 0;padding-left:20px}summary{cursor:pointer}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:3px 14px 3px 0;text-align:right;font-weight:400}th{color:var(--ink2)}
+@media(max-width:820px){main,.two,.gl>div{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:12px}}
+
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:36px}.seg button+button{border-left:1px solid var(--axis)}
+#fio{width:100%;height:104px;display:block}
+.cmds,.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cmd{border:1px solid var(--grid);border-radius:8px;padding:12px;display:grid;gap:10px}.cmd h3{margin:0;font-size:14.5px}
+.cmd .sabe{font-size:13px;color:var(--ink2);min-height:38px}
+.mod{background:var(--pcb);color:#e8f1ec;border-radius:10px;padding:12px;border:2px solid transparent;min-width:0}.mod.fala{border-color:#ff9d5c}
+.mod header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.mod h2{margin:0;font-size:16px}.tag{font-size:13px;color:#c5d8cf}
+.leds{display:flex;gap:14px;font-size:13px}.led i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#3a4a43;margin-right:5px;vertical-align:-1px}.led.on i{background:var(--c);box-shadow:0 0 9px var(--c)}
+.corpo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center}.mot{width:100%;height:230px;display:block}
+.num{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.num span{display:block;font-size:12.5px;color:#a9c0b5}.num b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.av{min-height:22px;font-size:13.5px;color:#ffb3a8;margin:6px 0}
+.mod .l2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12.5px;color:#c5d8cf}.mod .l2 label{display:grid;gap:3px}
+.mod button,.mod select{background:#24483c;border:1px solid #3b6a5a;color:#fff;border-radius:7px;min-height:36px;padding:4px 6px;font-size:13px;width:100%}
+.mod button[aria-pressed=true]{background:#e8f1ec;color:#17342b}
+#conv div{padding:1px 0}#conv b{font-weight:600}#conv .me{color:var(--s1)}#conv .mo{color:var(--s2)}#conv code{color:var(--ink2);font:inherit}
+.graf{display:grid;gap:12px}.graf h3{font-size:13.5px;margin:0;font-weight:600}.graf .cab{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 14px}
+.two{grid-column:auto}#escala{font-size:13.5px;color:var(--ink2)}
+@media(max-width:820px){.cmds,.mods{grid-template-columns:minmax(0,1fr)}.mot{height:200px}}
+#ser{height:120px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Simulador do driver de motor BLDC com FOC</h1><p class="sub">Dois módulos e um mestre no mesmo cabo CAN. Cada módulo executa o firmware compilado, com placa e motor modelados.</p></div>
+ <div class="row"><button class="main" id="demo">Rodar demonstração</button><button id="reset">Recomeçar</button><button id="pause" aria-pressed="false">Pausar</button></div>
+</header>
+<section class="card"><p id="cap" aria-live="polite">Clique em “Rodar demonstração” ou ligue um motor.</p></section>
+<div class="row"><span class="seg" id="vel" role="group" aria-label="Velocidade do tempo"><button data-v="1">Tempo real</button><button data-v="0.1">10× mais lento</button><button data-v="0.01">100× mais lento</button><button data-v="0.001">1000× mais lento</button></span><span id="escala"></span></div>
+<section class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Mestre</h2><div class="row"><button id="mon" aria-pressed="true">Mestre ligado</button><button id="curto" aria-pressed="false">Cabo em curto</button></div></div><div class="cmds" id="cmds"></div></section>
+<div><canvas id="fio" role="img" aria-label="Cabo CAN com a mensagem em curso"></canvas><div class="mods" id="mods"></div></div>
+<section class="card graf"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Medidas</h2><div class="row"><span class="seg" id="sel" role="group" aria-label="Módulo mostrado"><button data-v="0">Módulo 1</button><button data-v="1">Módulo 2</button></span><span class="seg" id="jan" role="group" aria-label="Janela de tempo"><button data-v="40">40 ms</button><button data-v="400">0,4 s</button><button data-v="8000">8 s</button></span></div></div>
+ <div class="wrap"><div class="cab"><h3>Correntes de fase (A)</h3><div class="leg"><span><i style="background:var(--s1)"></i>fase A</span><span><i style="background:var(--s2)"></i>fase B</span><span><i style="background:var(--s3)"></i>fase C</span></div></div><canvas class="ch" data-g="0" style="height:150px"></canvas></div>
+ <div class="wrap"><div class="cab"><h3>Correntes do controle (A)</h3><div class="leg"><span><i style="background:var(--s1)"></i>Iq, gera torque</span><span><i style="background:var(--s2)"></i>Id, deve ficar em zero</span></div></div><canvas class="ch" data-g="1" style="height:120px"></canvas></div>
+ <div class="wrap"><div class="cab"><h3>Velocidade (rpm)</h3></div><canvas class="ch" data-g="2" style="height:120px"></canvas></div>
+ <div class="wrap"><div class="cab"><h3>VBUS (V)</h3><div class="leg"><span><i style="background:var(--s1)"></i>tensão</span><span><i style="background:var(--s2);height:8px"></i>resistor de freio ligado</span></div></div><canvas class="ch" data-g="3" style="height:110px"></canvas></div>
+</section>
+<div class="two">
+ <section class="card"><h2>A conversa no cabo</h2><div id="conv"></div></section>
+ <section class="card"><h2>Acontecimentos nos módulos</h2><div id="log"></div></section>
+</div>
+<section class="card"><h2>Console do módulo 1 (conector J6)</h2><pre id="ser"></pre><div class="con"><input id="lin" aria-label="Comando para o console" placeholder="no 1 | alinhar | driver" autocomplete="off"><button id="env">Enviar</button></div></section>
+<section class="card gl"><h2>O que significa cada sigla</h2><div><div><h3>O motor</h3><dl><dt>BLDC</dt><dd>Motor sem escovas, com ímãs no rotor. Quem troca a corrente entre as fases é a eletrônica.</dd><dt>PMSM</dt><dd>O mesmo tipo de motor, visto como máquina síncrona de ímã permanente.</dd><dt>FOC</dt><dd>Controle orientado pelo campo: mantém a corrente sempre no ângulo que gera mais torque.</dd><dt>Fases A, B, C</dt><dd>Os três enrolamentos do motor.</dd><dt>Iq</dt><dd>Parte da corrente que gera torque.</dd><dt>Id</dt><dd>Parte que não gera torque. O controle a mantém em zero.</dd><dt>rpm</dt><dd>Voltas por minuto.</dd><dt>Pares de polos</dt><dd>Quantas vezes o campo se repete em uma volta. Aqui são 4.</dd></dl></div><div><h3>A placa</h3><dl><dt>STM32</dt><dd>Microcontrolador que executa o firmware.</dd><dt>DRV8323</dt><dd>Chip que aciona os seis MOSFETs, mede as correntes e corta em curto.</dd><dt>Ponte</dt><dd>Os seis MOSFETs que ligam cada fase ao positivo ou ao negativo.</dd><dt>PWM</dt><dd>Liga e desliga 30 mil vezes por segundo para dosar a tensão.</dd><dt>AS5047P</dt><dd>Encoder magnético: lê o ângulo de um ímã na ponta do eixo.</dd><dt>VBUS</dt><dd>Tensão que alimenta a ponte, vinda da fonte.</dd><dt>Freio</dt><dd>Resistor externo que queima a energia devolvida pelo motor.</dd><dt>nFAULT</dt><dd>Sinal de falha do DRV8323. Desliga a ponte sem passar pelo programa.</dd><dt>RUN, FAULT</dt><dd>LED verde piscando: programa rodando, mais rápido com o motor ligado. LED vermelho: falha.</dd></dl></div><div><h3>A rede</h3><dl><dt>CAN</dt><dd>Par de fios em que qualquer um pode falar. Se dois falam juntos, vence o menor identificador.</dd><dt>Mestre</dt><dd>Quem manda os comandos. Num robô seria o computador principal.</dd><dt>Módulo</dt><dd>Uma placa de acionamento com o seu motor.</dd><dt>Ponto a ponto</dt><dd>Um módulo ouve o outro direto, sem o mestre repassar.</dd><dt>kbit/s</dt><dd>Mil bits por segundo.</dd><dt>Bus-off</dt><dd>O módulo sai do CAN após muitos erros e depois tenta voltar.</dd><dt>Watchdog</dt><dd>Vigia que reinicia o microcontrolador se o programa parar.</dd><dt>ms, µs</dt><dd>Milissegundo e microssegundo: um segundo tem mil ms e 1 milhão de µs.</dd></dl></div></div></section>
+<details><summary>O que é real e o que é aproximado nesta simulação</summary><ul>
+<li><b>Real:</b> o binário do firmware, igual nos dois módulos. Controle, proteções, LEDs e mensagens saem dele. As instruções são traduzidas em blocos para rodar rápido, sem mudar o resultado de cada uma.</li>
+<li><b>Aproximado no microcontrolador:</b> a duração de cada instrução é estimada e as interrupções são atendidas entre blocos. Os periféricos seguem o manual, sem os detalhes finos.</li>
+<li><b>Aproximado na potência:</b> ponte, motor e fonte usam a tensão média de cada quarto do período de PWM. Não há ondulação de chaveamento, ruído elétrico, aquecimento nem saturação do motor.</li>
+<li><b>Motor de exemplo:</b> 24 V, 4 pares de polos, 0,2 Ω e 0,25 mH por fase. Outro motor pede outros parâmetros no firmware.</li>
+<li><b>O mestre não faz parte do projeto.</b> É um programa desta página.</li></ul><p class="sub" id="perf" style="margin-top:8px"></p></details>
+</main>
+<script>/* Cortex-M4F: executa o binário real do firmware.
+ * Cada instrução Thumb-2 é decodificada uma vez e traduzida para JavaScript;
+ * trechos seguidos viram uma função só, para rodar perto do tempo real.
+ * Interrupções são atendidas entre trechos (até 48 instruções). */
+'use strict';
+const INF = Infinity, FLASH0 = 0x08000000, RAM0 = 0x20000000, RAM_TAM = 0x5800;
+const sx = (v, n) => v << 32 - n >> 32 - n;
+const hx = (v) => '0x' + (v >>> 0).toString(16).toUpperCase().padStart(8, '0');
+const NZ = 1, CC = 2, VV = 4, TODAS = 7;
+const COND = ['nz===0', 'nz!==0', 'c!==0', 'c===0', 'nz<0', 'nz>=0', 'v!==0', 'v===0', 'c!==0&&nz!==0', 'c===0||nz===0', '(nz<0?1:0)===v', '(nz<0?1:0)!==v', 'nz!==0&&(nz<0?1:0)===v', 'nz===0||(nz<0?1:0)!==v', 'true'];
+const COND_LE = [NZ, NZ, CC, CC, NZ, NZ, VV, VV, NZ | CC, NZ | CC, NZ | VV, NZ | VV, NZ | VV, NZ | VV, 0];
+
+class Nucleo {
+  constructor(firmware) {
+    this.flash = new Uint8Array(131072).fill(255); this.flash.set(firmware); this.f16 = new Uint16Array(this.flash.buffer); this.f32 = new Int32Array(this.flash.buffer);
+    this.ram = new Uint8Array(RAM_TAM); this.r16 = new Uint16Array(this.ram.buffer); this.r32 = new Int32Array(this.ram.buffer);
+    this.r = new Int32Array(16); this.s = new Float32Array(32); this.si = new Int32Array(this.s.buffer);
+    this.trechos = new Array(65536); this.cyc = 0; this.instr = 0; this.avisos = []; this.minSp = RAM0 + RAM_TAM;
+    this.nucleoReset();
+  }
+  nucleoReset() {
+    this.nz = 1; this.c = this.v = 0; this.fnz = 1; this.fc = this.fv = 0; this.primask = 0; this.fpca = false; this.pilhaIrq = []; this.dorme = false; this.olha = true; this.ipsr = 0;
+    this.r.fill(0); this.r[13] = this.f32[0]; this.r[14] = -1; this.pc = this.f32[1] & ~1; this.next = 0;
+  }
+  aviso(t) { if (this.avisos.length < 30 && !this.avisos.includes(t)) this.avisos.push(t); }
+  /* ---- memória ---- */
+  l32(a) { const o = a - RAM0 >>> 0; return o < RAM_TAM && !(o & 3) ? this.r32[o >> 2] : this.lento(a >>> 0, 4); }
+  l16(a) { const o = a - RAM0 >>> 0; return o < RAM_TAM && !(o & 1) ? this.r16[o >> 1] : this.lento(a >>> 0, 2); }
+  l8(a) { const o = a - RAM0 >>> 0; return o < RAM_TAM ? this.ram[o] : this.lento(a >>> 0, 1); }
+  g32(a, x) { const o = a - RAM0 >>> 0; if (o < RAM_TAM && !(o & 3)) this.r32[o >> 2] = x; else this.gLento(a >>> 0, x | 0, 4); }
+  g16(a, x) { const o = a - RAM0 >>> 0; if (o < RAM_TAM && !(o & 1)) this.r16[o >> 1] = x; else this.gLento(a >>> 0, x & 65535, 2); }
+  g8(a, x) { const o = a - RAM0 >>> 0; if (o < RAM_TAM) this.ram[o] = x; else this.gLento(a >>> 0, x & 255, 1); }
+  lento(a, n) {
+    const o = a - FLASH0, q = a - RAM0;
+    if (o >= 0 && o < 131072) { let x = 0; for (let k = 0; k < n; k++) x |= this.flash[o + k] << 8 * k; return x; }
+    if (q >= 0 && q < RAM_TAM) { let x = 0; for (let k = 0; k < n; k++) x |= this.ram[q + k] << 8 * k; return x; }
+    if (a >= 0x40000000) return this.pr(a, n) | 0;
+    throw this.falha('leitura em ' + hx(a));
+  }
+  gLento(a, x, n) {
+    const q = a - RAM0;
+    if (q >= 0 && q < RAM_TAM) { for (let k = 0; k < n; k++) this.ram[q + k] = x >> 8 * k; return; }
+    if (a >= 0x40000000) { this.pw(a, x, n); return; }
+    if (a >= FLASH0 && a < FLASH0 + 131072) { this.gravaFlash(a, x, n); return; }
+    throw this.falha('escrita em ' + hx(a));
+  }
+  falha(t) { return new Error(t + ', PC perto de ' + hx(this.pc) + ', LR ' + hx(this.r[14])); }
+  naoSei(pc, h, h2) { throw this.falha('instrução não modelada ' + h.toString(16) + ' ' + h2.toString(16) + ' em ' + hx(pc)); }
+  salta(x) { if (x >>> 0 >= 0xFFFFFFE0) this.voltaIrq(x >>> 0); else this.pc = x & ~1; }
+  /* ---- interrupções ---- */
+  entraIrq(n, prio) {
+    const r = this.r, fp = this.fpca, tam = fp ? 104 : 32; let sp = r[13]; const al = sp & 4 ? 1 : 0; sp = (sp - tam & ~7); const m = this;
+    m.g32(sp, r[0]); m.g32(sp + 4, r[1]); m.g32(sp + 8, r[2]); m.g32(sp + 12, r[3]); m.g32(sp + 16, r[12]); m.g32(sp + 20, r[14]); m.g32(sp + 24, this.pc);
+    m.g32(sp + 28, (this.nz < 0 ? 1 << 31 : 0) | (this.nz === 0 ? 1 << 30 : 0) | (this.c ? 1 << 29 : 0) | (this.v ? 1 << 28 : 0) | 1 << 24 | al << 9 | this.ipsr);
+    if (fp) { for (let k = 0; k < 16; k++) m.g32(sp + 32 + 4 * k, this.si[k]); m.g32(sp + 96, (this.fnz < 0 ? 1 << 31 : 0) | (this.fnz === 0 ? 1 << 30 : 0) | (this.fc ? 1 << 29 : 0) | (this.fv ? 1 << 28 : 0)); }
+    r[13] = sp; if (sp < this.minSp) this.minSp = sp;
+    r[14] = (fp ? 0xFFFFFFE0 : 0xFFFFFFF0) | (this.pilhaIrq.length ? 1 : 9); this.pilhaIrq.push([n, prio]); this.ipsr = n; this.fpca = false; this.pc = this.f32[n] & ~1; this.cyc += fp ? 20 : 12; this.dorme = false;
+  }
+  voltaIrq(x) {
+    const r = this.r, sp = r[13], m = this, fp = !(x & 16); this.pilhaIrq.pop();
+    r[0] = m.l32(sp); r[1] = m.l32(sp + 4); r[2] = m.l32(sp + 8); r[3] = m.l32(sp + 12); r[12] = m.l32(sp + 16); r[14] = m.l32(sp + 20); this.pc = m.l32(sp + 24) & ~1; const p = m.l32(sp + 28);
+    this.nz = p < 0 ? -1 : p & 1 << 30 ? 0 : 1; this.c = p >> 29 & 1; this.v = p >> 28 & 1; this.ipsr = p & 511;
+    if (fp) { for (let k = 0; k < 16; k++) this.si[k] = m.l32(sp + 32 + 4 * k); const f = m.l32(sp + 96); this.fnz = f < 0 ? -1 : f & 1 << 30 ? 0 : 1; this.fc = f >> 29 & 1; this.fv = f >> 28 & 1; }
+    this.fpca = fp; r[13] = sp + (fp ? 104 : 32) + (p & 512 ? 4 : 0); this.cyc += fp ? 18 : 10; this.olha = true;
+  }
+  /* ---- laço ---- */
+  run(ate) {
+    const T = this.trechos;
+    while (this.cyc < ate) {
+      if (this.cyc >= this.next) this.eventos();
+      if (this.olha) { this.olha = false; this.atende(); }
+      if (this.dorme) { const t = this.next < ate ? this.next : ate; if (t > this.cyc) this.cyc = t; continue; }
+      const lim = this.next < ate ? this.next : ate;
+      do { (T[this.pc - FLASH0 >> 1] || this.traduz(this.pc))(this); } while (this.cyc < lim && !this.olha && !this.dorme && this.next >= lim);
+    }
+  }
+  /* ---- tradutor ---- */
+  traduz(pc0) {
+    const itens = [], visto = new Set(); let pc = pc0, it = [], fim = false, fp = false;
+    while (!fim && itens.length < 48 || it.length) {
+      if (visto.has(pc)) { itens.push({ js: '', sai: 'm.pc=' + pc + ';', n: 0, cy: 0 }); fim = true; break; }
+      visto.add(pc);
+      const o = pc - FLASH0 >> 1; if (o < 0 || o >= 65536) throw this.falha('execução fora da flash em ' + hx(pc));
+      const h = this.f16[o], h2 = this.f16[o + 1], longa = h >= 0xE800, prox = pc + (longa ? 4 : 2);
+      if ((h & 0xFF00) === 0xBF00 && h & 15) { /* IT */
+        const c0 = h >> 4 & 15, mk = h & 15; it = [c0]; let n = 4; while (!(mk >> 4 - n & 1)) n--; for (let k = 1; k < n; k++) it.push(c0 & 14 | mk >> 4 - k & 1);
+        itens.push({ js: '', n: 1, cy: 1 }); pc = prox; continue;
+      }
+      const cond = it.length ? it.shift() : 14, d = longa ? this.dec32(pc, h, h2, cond !== 14) : this.dec16(pc, h, cond !== 14);
+      d.n = 1; d.cond = d.cond ?? 14; if (cond !== 14) d.cond = cond; if (d.fp) fp = true;
+      itens.push(d); pc = prox;
+      if (d.sai) { if (d.cond === 14) { if (d.segue != null) { pc = d.segue; d.js = (d.js || '') + (d.antes || ''); d.sai = null; } else fim = true; } }
+    }
+    if (!fim) itens.push({ js: '', sai: 'm.pc=' + pc + ';', n: 0, cy: 0 });
+    /* flags vivas, de trás para a frente */
+    let viva = TODAS, usa = 0;
+    for (let k = itens.length - 1; k >= 0; k--) {
+      const d = itens[k], w = d.fl ? (d.fl.nz ? NZ : 0) | (d.fl.c ? CC : 0) | (d.fl.v ? VV : 0) : 0; if (d.sai) viva = TODAS;
+      d.usaF = w & viva; if (d.cond === 14 || d.cond == null) viva &= ~w; viva |= (d.le || 0) | (d.cond != null ? COND_LE[d.cond] : 0); usa |= d.usaF;
+    }
+    let cy = 0, n = 0; const L = ['const r=m.r,s=m.s,si=m.si,cy=m.cyc;let a=0,b=0,t=0,q=0,nz=m.nz,c=m.c,v=m.v;' + (fp ? 'm.fpca=true;' : '')], guarda = usa ? 'm.nz=nz;m.c=c;m.v=v;' : '';
+    for (const d of itens) {
+      cy += d.cy || 0; n += d.n; let x = (d.mem ? 'm.cyc=cy+' + cy + ';' : '') + (d.js || '');
+      if (d.fl) { if (d.usaF & VV) x += 'v=' + d.fl.v + ';'; if (d.usaF & CC) x += 'c=' + d.fl.c + ';'; if (d.usaF & NZ) x += 'nz=' + d.fl.nz + ';'; }
+      if (d.sai) x += (d.flagsFora ? '' : guarda) + 'm.cyc=cy+' + (cy + (d.cyT || 0)) + ';m.instr+=' + n + ';' + d.sai + 'return;';
+      if (d.cond != null && d.cond !== 14) x = 'if(' + COND[d.cond] + '){' + x + '}';
+      L.push(x);
+    }
+    const f = new Function('m', L.join('\n')); this.trechos[pc0 - FLASH0 >> 1] = f; return f;
+  }
+  soma(rd, a, b, fl, ex) { const f = { js: `a=${a};b=${b};t=a+b|0;` + (rd == null ? '' : `r[${rd}]=t;`), cy: 1, ...ex }; if (fl) f.fl = { nz: 't', c: '(a>>>0)+(b>>>0)>4294967295?1:0', v: '((a^t)&(b^t))>>>31' }; return f; }
+  sub(rd, a, b, fl, ex) { const f = { js: `a=${a};b=${b};t=a-b|0;` + (rd == null ? '' : `r[${rd}]=t;`), cy: 1, ...ex }; if (fl) f.fl = { nz: 't', c: '(a>>>0)>=(b>>>0)?1:0', v: '((a^b)&(a^t))>>>31' }; return f; }
+  somaC(rd, a, b, fl) { const f = { js: `a=${a};b=${b};q=c;t=a+b+q|0;r[${rd}]=t;`, cy: 1, le: CC }; if (fl) f.fl = { nz: 't', c: '(a>>>0)+(b>>>0)+q>4294967295?1:0', v: '((a^t)&(b^t))>>>31' }; return f; }
+  logica(rd, e, fl, carry) { const g = fl && carry, f = { js: (g ? `q=${carry};` : '') + `t=${e}|0;` + (rd == null ? '' : `r[${rd}]=t;`), cy: 1 }; if (fl) { f.fl = { nz: 't' }; if (g) f.fl.c = 'q'; } return f; }
+  /* deslocamento por constante: expressão e carry */
+  desl(x, tipo, n) {
+    if (tipo === 0) return n ? [`(${x}<<${n})`, `${x}>>>${32 - n}&1`] : [x, null];
+    if (tipo === 1) return n ? [`(${x}>>>${n})`, `${x}>>>${n - 1}&1`] : ['0', `${x}>>>31`];
+    if (tipo === 2) return n ? [`(${x}>>${n})`, `${x}>>>${n - 1}&1`] : [`(${x}>>31)`, `${x}>>>31`];
+    return n ? [`(${x}>>>${n}|${x}<<${32 - n})`, `${x}>>>${n - 1}&1`] : [`(c<<31|${x}>>>1)`, `${x}&1`, CC];
+  }
+  deslReg(rd, x, q, tipo, fl) {
+    const e = ['b<32?a<<b:0', 'b<32?a>>>b:0', 'a>>(b<31?b:31)', '(b&31)?a>>>(b&31)|a<<32-(b&31):a'][tipo], ca = ['b?(b<=32?(b===32?a&1:a>>>32-b&1):0):c', 'b?(b<=32?a>>>b-1&1:0):c', 'b?(b<32?a>>>b-1&1:a>>>31):c', 'b?t>>>31:c'][tipo];
+    const f = { js: `a=${x};b=${q}&255;t=(${e})|0;r[${rd}]=t;`, cy: 1 }; if (fl) { f.fl = { nz: 't', c: ca }; f.le = CC; } return f;
+  }
+  ld(rt, e, n, sg, ex) { const f = { 4: 'l32', 2: 'l16', 1: 'l8' }[n]; let x = `m.${f}(${e})`; if (sg) x = n === 1 ? `${x}<<24>>24` : `${x}<<16>>16`; return { js: `r[${rt}]=${x};`, cy: 2, mem: true, ...ex }; }
+  st(rt, e, n) { return { js: `m.${{ 4: 'g32', 2: 'g16', 1: 'g8' }[n]}(${e},r[${rt}]);`, cy: 1, mem: true }; }
+  multi(rn, lista, carrega, desce, escreve) {
+    const n = lista.length; let js = `a=r[${rn}]${desce ? '-' + 4 * n : ''}|0;`, pcs = false;
+    if (carrega) { if (escreve) js += `r[${rn}]=${desce ? 'a' : 'a+' + 4 * n};`; lista.forEach((k, i) => { if (k === 15) { js += `t=m.l32(a+${4 * i});`; pcs = true; } else js += `r[${k}]=m.l32(a+${4 * i});`; }); }
+    else { lista.forEach((k, i) => { js += `m.g32(a+${4 * i},r[${k}]);`; }); if (escreve) js += `r[${rn}]=${desce ? 'a' : 'a+' + 4 * n};`; if (rn === 13) js += 'if(a<m.minSp)m.minSp=a;'; }
+    const f = { js, cy: n + 1, mem: true }; if (pcs) { f.sai = 'm.salta(t);'; f.cyT = 3; } return f;
+  }
+  dec16(pc, h, noIt) {
+    const x = (k) => `r[${k}]`, a3 = h & 7, b3 = h >> 3 & 7, c3 = h >> 6 & 7, d3 = h >> 8 & 7, i5 = h >> 6 & 31, i8 = h & 255, S = !noIt, nao = { js: `m.naoSei(${pc},${h},0);`, cy: 1 };
+    switch (h >> 11) {
+      case 0: case 1: case 2: { const [e, c] = this.desl(x(b3), h >> 11, i5); return this.logica(a3, e, S, c); }
+      case 3: { const q = h & 1024 ? String(c3) : x(c3); return h & 512 ? this.sub(a3, x(b3), q, S) : this.soma(a3, x(b3), q, S); }
+      case 4: return this.logica(d3, String(i8), S);
+      case 5: return this.sub(null, x(d3), String(i8), true);
+      case 6: return this.soma(d3, x(d3), String(i8), S);
+      case 7: return this.sub(d3, x(d3), String(i8), S);
+      case 8:
+        if (!(h & 1024)) {
+          const A = x(a3), B = x(b3);
+          switch (h >> 6 & 15) {
+            case 0: return this.logica(a3, `(${A}&${B})`, S); case 1: return this.logica(a3, `(${A}^${B})`, S);
+            case 2: return this.deslReg(a3, A, B, 0, S); case 3: return this.deslReg(a3, A, B, 1, S); case 4: return this.deslReg(a3, A, B, 2, S);
+            case 5: return this.somaC(a3, A, B, S); case 6: return this.somaC(a3, A, '~' + B, S); case 7: return this.deslReg(a3, A, B, 3, S);
+            case 8: return this.logica(null, `(${A}&${B})`, true); case 9: return this.sub(a3, '0', B, S); case 10: return this.sub(null, A, B, true); case 11: return this.soma(null, A, B, true);
+            case 12: return this.logica(a3, `(${A}|${B})`, S); case 13: return this.logica(a3, `Math.imul(${A},${B})`, S); case 14: return this.logica(a3, `(${A}&~${B})`, S); default: return this.logica(a3, `~${B}`, S);
+          }
+        } else {
+          const rd = h & 7 | h >> 4 & 8, rm = h >> 3 & 15, M = rm === 15 ? String(pc + 4) : x(rm);
+          switch (h >> 8 & 3) {
+            case 0: if (rd === 15) return nao; return { js: `r[${rd}]=r[${rd}]+${M};`, cy: 1 };
+            case 1: return this.sub(null, x(rd), M, true);
+            case 2: if (rd === 15) return { js: `t=${M};`, sai: 'm.salta(t);', cy: 1, cyT: 2 }; return { js: `r[${rd}]=${M};`, cy: 1 };
+            default: return { js: `t=${M};` + (h & 128 ? `r[14]=${pc + 3};` : ''), sai: 'm.salta(t);', cy: 1, cyT: 2 };
+          }
+        }
+      case 9: { const e = (pc + 4 & ~3) + 4 * i8; return { js: `r[${d3}]=${this.f32[e - FLASH0 >> 2]};`, cy: 2 }; }
+      case 10: case 11: { const e = `${x(b3)}+${x(c3)}`; return [() => this.st(a3, e, 4), () => this.st(a3, e, 2), () => this.st(a3, e, 1), () => this.ld(a3, e, 1, true), () => this.ld(a3, e, 4), () => this.ld(a3, e, 2), () => this.ld(a3, e, 1), () => this.ld(a3, e, 2, true)][h >> 9 & 7](); }
+      case 12: return this.st(a3, `${x(b3)}+${4 * i5}`, 4); case 13: return this.ld(a3, `${x(b3)}+${4 * i5}`, 4);
+      case 14: return this.st(a3, `${x(b3)}+${i5}`, 1); case 15: return this.ld(a3, `${x(b3)}+${i5}`, 1);
+      case 16: return this.st(a3, `${x(b3)}+${2 * i5}`, 2); case 17: return this.ld(a3, `${x(b3)}+${2 * i5}`, 2);
+      case 18: return this.st(d3, `r[13]+${4 * i8}`, 4); case 19: return this.ld(d3, `r[13]+${4 * i8}`, 4);
+      case 20: return { js: `r[${d3}]=${(pc + 4 & ~3) + 4 * i8};`, cy: 1 }; case 21: return { js: `r[${d3}]=r[13]+${4 * i8};`, cy: 1 };
+      case 22: case 23: {
+        if ((h & 0xFF00) === 0xB000) return { js: `r[13]=r[13]${h & 128 ? '-' : '+'}${4 * (h & 127)};`, cy: 1 };
+        if ((h & 0xF500) === 0xB100) { const alvo = pc + 4 + ((h >> 3 & 31 | h >> 4 & 32) << 1); return { js: '', sai: `if(r[${a3}]${h & 2048 ? '!==' : '==='}0){m.pc=${alvo};m.cyc+=2;}else m.pc=${pc + 2};`, cy: 1 }; }
+        if ((h & 0xFF00) === 0xB200) return { js: `r[${a3}]=` + [`${x(b3)}<<16>>16`, `${x(b3)}<<24>>24`, `${x(b3)}&65535`, `${x(b3)}&255`][h >> 6 & 3] + ';', cy: 1 };
+        if ((h & 0xFE00) === 0xB400 || (h & 0xFE00) === 0xBC00) { const L = []; for (let k = 0; k < 8; k++) if (h >> k & 1) L.push(k); if (h & 256) L.push(h & 2048 ? 15 : 14); return this.multi(13, L, !!(h & 2048), !(h & 2048), true); }
+        if ((h & 0xFFE8) === 0xB660) return { js: `m.primask=${h >> 4 & 1};m.olha=true;`, cy: 1 };
+        if ((h & 0xFFC0) === 0xBA00) return { js: `t=${x(b3)};r[${a3}]=t<<24|(t<<8&0xFF0000)|(t>>>8&0xFF00)|t>>>24;`, cy: 1 };
+        if (h === 0xBF30) return { js: '', sai: `m.pc=${pc + 2};m.dorme=true;m.olha=true;`, cy: 1 };
+        if ((h & 0xFF0F) === 0xBF00) return { js: '', cy: 1 };
+        return nao;
+      }
+      case 24: case 25: { const L = []; for (let k = 0; k < 8; k++) if (h >> k & 1) L.push(k); const c = !!(h & 2048); return this.multi(d3, L, c, false, !c || !L.includes(d3)); }
+      case 26: case 27: { const c = h >> 8 & 15; if (c > 13) return nao; return { js: '', cond: c, sai: `m.pc=${pc + 4 + sx(i8, 8) * 2};`, cy: 1, cyT: 2 }; }
+      case 28: { const alvo = pc + 4 + sx(h & 2047, 11) * 2; return { js: '', sai: `m.pc=${alvo};`, segue: noIt ? null : alvo, cy: 3 }; }
+    }
+    return nao;
+  }
+  imed(i12) { /* constante modificada do Thumb-2 */
+    const b = i12 & 255; if (i12 < 0x400) return [[b, b | b << 16, b << 8 | b << 24, b | b << 8 | b << 16 | b << 24][i12 >> 8] | 0, null];
+    const n = i12 >> 7, v = 128 | i12 & 127, r = (v >>> n | v << 32 - n) | 0; return [r, String(r >>> 31)];
+  }
+  dados(op, S, rn, rd, B, carry, le) {
+    const A = `r[${rn}]`, f = (d) => { if (le) d.le = (d.le || 0) | le; return d; }, so = rd === 15;
+    switch (op) {
+      case 0: return f(this.logica(so ? null : rd, `(${A}&${B})`, S, carry)); case 1: return f(this.logica(rd, `(${A}&~${B})`, S, carry));
+      case 2: return f(this.logica(rd, rn === 15 ? B : `(${A}|${B})`, S, carry)); case 3: return f(this.logica(rd, rn === 15 ? `~${B}` : `(${A}|~${B})`, S, carry));
+      case 4: return f(this.logica(so ? null : rd, `(${A}^${B})`, S, carry)); case 8: return f(this.soma(so ? null : rd, A, B, S));
+      case 10: return f(this.somaC(rd, A, B, S)); case 11: return f(this.somaC(rd, A, `~${B}`, S)); case 13: return f(this.sub(so ? null : rd, A, B, S)); case 14: return f(this.sub(rd, B, A, S));
+    }
+    return null;
+  }
+  dec32(pc, h, h2, noIt) {
+    const nao = { js: `m.naoSei(${pc},${h},${h2});`, cy: 1 }, rn = h & 15, rd = h2 >> 8 & 15, rt = h2 >> 12, rm = h2 & 15, x = (k) => `r[${k}]`;
+    if ((h & 0xFE40) === 0xE800) { const L = []; for (let k = 0; k < 16; k++) if (h2 >> k & 1) L.push(k); const desce = (h >> 7 & 3) === 2, c = !!(h & 16); if ((h >> 7 & 3) % 3 === 0) return nao; return this.multi(rn, L, c, desce, !!(h & 32)); }
+    if ((h & 0xFE40) === 0xE840) {
+      const P = h >> 8 & 1, U = h >> 7 & 1, W = h >> 5 & 1, c = h >> 4 & 1;
+      if (P || W) { const i = 4 * (h2 & 255) * (U ? 1 : -1), base = rn === 15 ? String(pc + 4 & ~3) : x(rn); let js = `a=${base}${P ? '+' + i : ''}|0;`; js += c ? `t=m.l32(a);q=m.l32(a+4);` : `m.g32(a,r[${rt}]);m.g32(a+4,r[${rd}]);`; if (W) js += `r[${rn}]=${base}+${i};`; if (c) js += `r[${rt}]=t;r[${rd}]=q;`; return { js, cy: 3, mem: true }; }
+      if ((h & 0xFFF0) === 0xE8D0 && (h2 & 0xFFE0) === 0xF000) { const base = rn === 15 ? String(pc + 4) : x(rn); return { js: h2 & 16 ? `t=m.l16(${base}+(r[${rm}]<<1));` : `t=m.l8(${base}+r[${rm}]);`, sai: `m.pc=${pc + 4}+2*t;`, cy: 2, cyT: 3, mem: true }; }
+      return nao;
+    }
+    if ((h & 0xFE00) === 0xEA00) { /* registrador deslocado */
+      const [B, c, le] = this.desl(x(rm), h2 >> 4 & 3, h2 >> 10 & 28 | h2 >> 6 & 3); return this.dados(h >> 5 & 15, !!(h & 16), rn, rd, B, c, le) || nao;
+    }
+    if ((h & 0xFC00) === 0xEC00 || (h & 0xFE00) === 0xEE00) return this.fpu(pc, h, h2) || nao;
+    if ((h & 0xF800) === 0xF000 && !(h2 & 0x8000)) {
+      const i12 = (h >> 10 & 1) << 11 | (h2 >> 12 & 7) << 8 | h2 & 255;
+      if (!(h & 512)) { const [v, c] = this.imed(i12); return this.dados(h >> 5 & 15, !!(h & 16), rn, rd, `(${v})`, c) || nao; }
+      const i16 = rn << 12 | i12, l = h2 >> 10 & 28 | h2 >> 6 & 3, w = h2 & 31;
+      switch (h >> 4 & 31) {
+        case 0: return { js: `r[${rd}]=${rn === 15 ? pc + 4 & ~3 : x(rn)}+${i12};`, cy: 1 }; case 10: return { js: `r[${rd}]=${rn === 15 ? pc + 4 & ~3 : x(rn)}-${i12};`, cy: 1 };
+        case 4: return { js: `r[${rd}]=${i16};`, cy: 1 }; case 12: return { js: `r[${rd}]=r[${rd}]&65535|${i16 << 16};`, cy: 1 };
+        case 20: return { js: `r[${rd}]=${x(rn)}<<${31 - l - w}>>${31 - w};`, cy: 1 };
+        case 28: return { js: `r[${rd}]=${x(rn)}<<${31 - l - w}>>>${31 - w};`, cy: 1 };
+        case 22: { const mk = (2 << w) - (1 << l) | 0, B = rn === 15 ? '0' : `${x(rn)}<<${l}&${mk}`; return { js: `r[${rd}]=r[${rd}]&${~mk}|${B};`, cy: 1 }; }
+      }
+      return nao;
+    }
+    if ((h & 0xF800) === 0xF000) {
+      const S = h >> 10 & 1, j1 = h2 >> 13 & 1, j2 = h2 >> 11 & 1, lo = h2 & 2047;
+      if (h2 & 0x1000) { /* B.W e BL */
+        const alvo = pc + 4 + ((sx(S, 1) << 24 | (j1 ^ S ^ 1) << 23 | (j2 ^ S ^ 1) << 22 | (h & 1023) << 12 | lo << 1) | 0);
+        return h2 & 0x4000 ? { js: '', antes: `r[14]=${pc + 5};`, sai: `r[14]=${pc + 5};m.pc=${alvo};`, segue: noIt ? null : alvo, cy: 3 } : { js: '', sai: `m.pc=${alvo};`, segue: noIt ? null : alvo, cy: 3 };
+      }
+      if (h2 & 0x4000) return nao;
+      const c = h >> 6 & 15; if (c < 14) return { js: '', cond: c, sai: `m.pc=${pc + 4 + (sx(S, 1) << 20 | j2 << 19 | j1 << 18 | (h & 63) << 12 | lo << 1)};`, cy: 1, cyT: 2 };
+      if (h === 0xF3BF) return { js: '', sai: `m.pc=${pc + 4};`, cy: 3 }; /* DSB, ISB, DMB */
+      if (h === 0xF3EF) { const y = h2 & 255; if (y === 16) return { js: `r[${rd}]=m.primask;`, cy: 1 }; if (y === 5) return { js: `r[${rd}]=m.ipsr;`, cy: 1 }; return nao; }
+      if ((h & 0xFFF0) === 0xF380 && (h2 & 255) === 16) return { js: `m.primask=r[${rn}]&1;m.olha=true;`, cy: 1 };
+      return nao;
+    }
+    if ((h & 0xFE00) === 0xF800) {
+      const carrega = h >> 4 & 1, sg = h >> 8 & 1, n = 1 << (h >> 5 & 3); if (n === 8) return nao; let e, pos = '';
+      if (rn === 15) { const a = (pc + 4 & ~3) + (h & 128 ? 1 : -1) * (h2 & 4095); e = String(a); }
+      else if (h & 128) e = `${x(rn)}+${h2 & 4095}`;
+      else if (!(h2 & 2048)) { if (h2 & 0x7C0) return nao; e = `${x(rn)}+(${x(rm)}<<${h2 >> 4 & 3})`; }
+      else { const i = (h2 & 512 ? 1 : -1) * (h2 & 255), P = h2 & 1024, W = h2 & 256; if (W) { pos = `r[${rn}]=q+${i};`; const f = carrega ? this.ld(rt, P ? `q+${i}` : 'q', n, sg) : this.st(rt, P ? `q+${i}` : 'q', n); if (rt === 15) { if (!carrega || n < 4) return nao; return { js: `q=${x(rn)};${pos}t=m.l32(${P ? `q+${i}` : 'q'});`, sai: 'm.salta(t);', cy: 2, cyT: 3, mem: true }; } f.js = `q=${x(rn)};` + (carrega ? pos + f.js : f.js + pos) + (rn === 13 ? 'if(r[13]<m.minSp)m.minSp=r[13];' : ''); return f; } e = `${x(rn)}+${i}`; }
+      if (rt === 15) { if (!carrega) return nao; if (n < 4) return { js: '', cy: 1 }; return { js: `t=m.l32(${e});`, sai: 'm.salta(t);', cy: 2, cyT: 3, mem: true }; }
+      return carrega ? this.ld(rt, e, n, sg) : this.st(rt, e, n);
+    }
+    if ((h & 0xFF00) === 0xFA00) {
+      if (!(h & 128) && (h2 & 0xF0F0) === 0xF000) return this.deslReg(rd, x(rn), x(rm), h >> 5 & 3, !!(h & 16));
+      const rot = h2 >> 4 & 3, R = rot ? `(${x(rm)}>>>${8 * rot}|${x(rm)}<<${32 - 8 * rot})` : x(rm);
+      if ((h2 & 0xF080) === 0xF080 && !(h & 128)) { const e = [`(${R}<<16>>16)`, `(${R}&65535)`, null, null, `(${R}<<24>>24)`, `(${R}&255)`][h >> 4 & 7]; if (!e) return nao; return { js: `r[${rd}]=${rn === 15 ? '' : x(rn) + '+'}${e};`, cy: 1 }; }
+      if ((h & 0xFFF0) === 0xFAB0 && (h2 & 0xF0F0) === 0xF080) return { js: `r[${rd}]=Math.clz32(${x(rm)});`, cy: 1 };
+      if ((h & 0xFFF0) === 0xFA90 && (h2 & 0xF0F0) === 0xF080) return { js: `t=${x(rm)};r[${rd}]=t<<24|(t<<8&0xFF0000)|(t>>>8&0xFF00)|t>>>24;`, cy: 1 };
+      return nao;
+    }
+    if ((h & 0xFF80) === 0xFB00) {
+      if ((h & 0x70) === 0 && !(h2 & 0xE0)) { const p = `Math.imul(${x(rn)},${x(rm)})`; return { js: `r[${rd}]=${h2 & 16 ? `r[${rt}]-${p}` : rt === 15 ? p : `r[${rt}]+${p}`};`, cy: h2 & 16 ? 2 : 1 }; }
+      return nao;
+    }
+    if ((h & 0xFF80) === 0xFB80) {
+      const op = h >> 4 & 7;
+      if (op === 1) return { js: `a=${x(rn)};b=${x(rm)};r[${rd}]=b?a/b:0;`, cy: 6 }; if (op === 3) return { js: `a=${x(rn)};b=${x(rm)};r[${rd}]=b?(a>>>0)/(b>>>0):0;`, cy: 6 };
+      if ((op === 0 || op === 2) && !(h2 & 0xF0)) { const g = op ? 'BigInt.asUintN(32,BigInt(' : 'BigInt(', f = op ? '))' : ')'; return { js: `q=${g}${x(rn)}${f}*${g}${x(rm)}${f};r[${rt}]=Number(BigInt.asIntN(32,q));r[${rd}]=Number(BigInt.asIntN(32,q>>32n));`, cy: 1 }; }
+    }
+    return nao;
+  }
+  fpu(pc, h, h2) {
+    const D = h >> 6 & 1, vd = h2 >> 12, vn = h & 15, vm = h2 & 15, dp = h2 >> 8 & 1, sd = vd << 1 | D, sn = vn << 1 | h2 >> 7 & 1, sm = vm << 1 | h2 >> 5 & 1, rn = h & 15, R = Math.fround, F = (js, cy) => ({ js, cy, fp: true });
+    if ((h2 & 0xE00) !== 0xA00) return null;
+    if ((h & 0xFE00) === 0xEC00) {
+      const P = h >> 8 & 1, U = h >> 7 & 1, W = h >> 5 & 1, L = h >> 4 & 1, i = 4 * (h2 & 255), base = rn === 15 ? String(pc + 4 & ~3) : `r[${rn}]`, pri = dp ? (D << 4 | vd) * 2 : sd;
+      if (!P && !U && !W) { /* VMOV entre dois registradores e um par */
+        const rt = h2 >> 12, rt2 = h & 15, k = dp ? (h2 >> 5 & 1) << 5 | vm << 1 : sm; return F(L ? `r[${rt}]=si[${k}];r[${rt2}]=si[${k + 1}];` : `si[${k}]=r[${rt}];si[${k + 1}]=r[${rt2}];`, 2);
+      }
+      if (P && !W) { const e = `${base}${U ? '+' : '-'}${i}|0`, f = F(L ? `a=${e};si[${pri}]=m.l32(a);` : `a=${e};m.g32(a,si[${pri}]);`, 2); if (dp) f.js += L ? `si[${pri + 1}]=m.l32(a+4);` : `m.g32(a+4,si[${pri + 1}]);`; f.mem = true; return f; }
+      const n = h2 & 255; let js = `a=${base}${P ? '-' + i : ''}|0;`; for (let k = 0; k < n; k++) js += L ? `si[${pri + k}]=m.l32(a+${4 * k});` : `m.g32(a+${4 * k},si[${pri + k}]);`; if (W) js += `r[${rn}]=a${P ? '' : '+' + i};`; if (rn === 13) js += 'if(a<m.minSp)m.minSp=a;'; const f = F(js, 1 + n); f.mem = true; return f;
+    }
+    if ((h & 0xFF00) !== 0xEE00) return null;
+    if (h2 & 16) {
+      if (dp) return null; const rt = h2 >> 12;
+      if ((h & 0xFFE0) === 0xEE00) return F(h & 16 ? `r[${rt}]=si[${sn}];` : `si[${sn}]=r[${rt}];`, 1);
+      if (h === 0xEEF1) return rt === 15 ? { js: '', cy: 1, fp: true, fl: { nz: 'm.fnz', c: 'm.fc', v: 'm.fv' } } : F(`r[${rt}]=(m.fnz<0?1<<31:0)|(m.fnz===0?1<<30:0)|(m.fc<<29)|(m.fv<<28);`, 1);
+      if (h === 0xEEE1) return F(`t=r[${rt}];m.fnz=t<0?-1:t&1<<30?0:1;m.fc=t>>29&1;m.fv=t>>28&1;`, 1);
+      return null;
+    }
+    if (dp) return null;
+    const o = h2 >> 6 & 1, d = `s[${sd}]`, n = `s[${sn}]`, m = `s[${sm}]`;
+    switch ((h >> 5 & 4) | h >> 4 & 3) {
+      case 0: return F(`${d}=${d}${o ? '-' : '+'}Math.fround(${n}*${m});`, 3); case 1: return F(`${d}=${o ? '-' : ''}Math.fround(${n}*${m})-${d};`, 3);
+      case 2: return F(`${d}=${o ? '-' : ''}(${n}*${m});`, 1); case 3: return F(`${d}=${n}${o ? '-' : '+'}${m};`, 1); case 4: return F(`${d}=${n}/${m};`, 14);
+      case 5: return F(`${d}=${o ? '-' : ''}(${n}*${m})-${d};`, 3); case 6: return F(`${d}=${d}${o ? '-' : '+'}${n}*${m};`, 3);
+    }
+    const o3 = h2 >> 6 & 3;
+    if (!(o3 & 1)) { const i8 = (h & 15) << 4 | h2 & 15, b = i8 >> 6 & 1, v = (i8 >> 7) << 31 | (b ^ 1) << 30 | (b ? 31 : 0) << 25 | (i8 & 63) << 19; return F(`si[${sd}]=${v};`, 1); }
+    const comp = (q) => F(`a=${d};b=${q};if(a<b){m.fnz=-1;m.fc=0;m.fv=0;}else if(a===b){m.fnz=0;m.fc=1;m.fv=0;}else if(a>b){m.fnz=1;m.fc=1;m.fv=0;}else{m.fnz=1;m.fc=1;m.fv=1;}`, 1);
+    switch (h & 15) {
+      case 0: return F(o3 === 1 ? `si[${sd}]=si[${sm}];` : `si[${sd}]=si[${sm}]&0x7FFFFFFF;`, 1); case 1: return o3 === 1 ? F(`si[${sd}]=si[${sm}]^-2147483648;`, 1) : F(`${d}=Math.sqrt(${m});`, 14);
+      case 4: return comp(m); case 5: return comp('0'); case 8: return F(`${d}=si[${sm}]${o3 & 2 ? '' : '>>>0'};`, 1);
+      case 12: if (!(o3 & 2)) return null; return F(`a=${m};si[${sd}]=a>0?(a>=4294967295?-1:a):0;`, 1);
+      case 13: if (!(o3 & 2)) return null; return F(`a=${m};si[${sd}]=a>=2147483647?2147483647:a<=-2147483648?-2147483648:a;`, 1);
+      case 10: case 11: case 14: case 15: { const u = h & 1, tam = h2 & 128 ? 32 : 16, fb = tam - (vm << 1 | h2 >> 5 & 1), e = 2 ** fb; if (tam !== 32) return null; return h & 4 ? F(`a=Math.trunc(${d}*${e});si[${sd}]=${u ? 'a<0?0:a>4294967295?-1:a' : 'a>2147483647?2147483647:a<-2147483648?-2147483648:a'};`, 1) : F(`${d}=(si[${sd}]${u ? '>>>0' : ''})/${e};`, 1); }
+    }
+    return null;
+  }
+}
+</script>
+<script>/* Periféricos do STM32G431, placa e motor de um módulo de acionamento.
+ * Correntes de fase: positivas saindo da placa. */
+'use strict';
+const HZ = 170e6, MS = 170000, US = 170, PI2 = 2 * Math.PI;
+const FALHAS = [['nFAULT', 'o driver de gate avisou falha'], ['SOBRECORRENTE', 'corrente de fase acima do limite'], ['TENSÃO BAIXA', 'barramento abaixo de 9 V'], ['TENSÃO ALTA', 'barramento acima do limite'], ['ENCODER', 'leitura inválida ou ímã ausente'], ['SEM COMANDO', 'mestre calado por 0,2 s'], ['TEMPERATURA', 'placa acima de 100 °C ou sensor solto'], ['CONFIG. DO DRIVER', 'registradores não conferem'], ['TRAVADO', 'motor parado com corrente no limite'], ['MEDIDA', 'soma das três correntes diferente de zero'], ['SEGUIDOR', 'o módulo seguido parou de falar'], ['ALINHAMENTO', 'encoder não acompanhou o campo'], ['CRISTAL', 'cristal não partiu']];
+const ESTADOS = ['partida', 'pronto', 'alinhando', 'girando', 'falha'];
+const MOTOR = { R: 0.2, L: 0.25e-3, fluxo: 0.0076, polos: 4, J: 6e-5, atrito: 0.004, visc: 1.2e-5 };
+const RDS = 0.0068, SHUNT = 0.005, CBUS = 300e-6, DIODO = 0.8, MORTO = 300e-9;
+
+/* Página de configuração igual à que o firmware grava */
+function paginaConfig(no, dir, valida, offset) {
+  const w = new Uint32Array(4), f = new Float32Array(1); w[0] = 0x464F4331; w[1] = no | (dir < 0 ? 256 : 0) | (valida ? 65536 : 0); f[0] = offset; w[2] = new Uint32Array(f.buffer)[0];
+  w[3] = ~(w[0] + (w[1] ^ 0x5A5A5A5A) + w[2]); return new Uint8Array(w.buffer);
+}
+
+/* Gravação circular, uma amostra a cada 0,2 ms */
+const CURVAS = ['a', 'b', 'c', 'iq', 'id', 'rpm', 'v', 'fr', 'pos'];
+class Historico {
+  constructor() { this.N = 65536; this.n = 0; this.t = new Float64Array(this.N); for (const c of CURVAS) this[c] = new Float32Array(this.N); }
+  grava(t, x) { const k = this.n++ & this.N - 1; this.t[k] = t; for (let j = 0; j < 9; j++) this[CURVAS[j]][k] = x[j]; }
+}
+
+/* Registradores que não começam em zero (RM0440) */
+const VALOR_INICIAL = [[0x40022000, 0x40601], [0x40021000, 0x500], [0x40021008, 5], [0x4002100C, 0x1000], [0x40007000, 0x200], [0x40007008, 0x8000], [0x40007080, 0x100], [0x40013004, 0x700], [0x40003C04, 0x700], [0x40012C2C, 0xFFFF], [0x40012C60, 1]];
+
+class Modulo extends Nucleo {
+  constructor(firmware, no, rede, nome) {
+    super(firmware); this.rede = rede; this.nome = nome; this.no = no;
+    this.flash.set(paginaConfig(no, 1, false, 0), 0x1F800);
+    this.apb = new Int32Array(0x24000 >> 2); this.gpio = new Int32Array(0x1800 >> 2); this.anal = new Int32Array(0x1400 >> 2); this.ppb = new Map();
+    this.rnd = 12345 + no * 777; this.onLog = () => {}; this.onSerial = () => {}; this.hist = new Historico(); this.ligado = true;
+    /* o mundo em volta da placa */
+    this.w = { fonte: 24, rf: 0.08, absorve: false, resistor: true, cristal: true, cabo: true, encoder: true, ima: true, nfault: false, curto: false, temp: 32, carga: 0, tipo: 'atrito', inercia: 0, travado: false, montagem: 1.1 + no * 0.73, sentido: no === 2 ? -1 : 1, erroMed: 0, vdda: 3.3, vref: 1.212, divisor: 1 };
+    this.calVref = 1655; /* 1,212 V lidos com 3,0 V, como faz a fábrica */
+    this.i = [0, 0, 0]; this.vbus = 24; this.w_ = 0; this.th = 0.4 * no; this.torque = 0; this.iFonte = 0; this.iFreio = 0; this.freioHw = false; this.vmax = 0; this.imax = 0; this.eFreio = 0;
+    this.drv = { on: false, t: 0, reg: [], falha: 0, vds: 0, dormia: true }; this.drvReset(); this.fault = false; this.pend = []; this.tFis = 0;
+    this.gpioAnt = 0; this.leds = 0; this.reset('energizado');
+  }
+  log(c, t) { this.onLog(this.cyc / MS, c, t); }
+  drvReset() { this.drv.reg = [0, 0, 0, 0x3FF, 0x7FF, 0x159, 0x283, 0]; this.drv.falha = 0; this.drv.vds = 0; }
+  reset(motivo, watchdog) {
+    this.apb.fill(0); this.gpio.fill(0); this.anal.fill(0); this.ppb.clear(); this.nucleoReset(); this.gpio[0] = 0xABFFFFFF | 0; this.gpio[0x100] = 0xFFFFFEBF | 0; this.gpio[0x200] = -1;
+    for (const [e, v] of VALOR_INICIAL) this.apb[e - 0x40000000 >> 2] = v; this.anal[2] = this.anal[0x42] = 0x20000000; this.anal[3] = this.anal[0x43] = 0x80000000 | 0;
+    this.dc = { lido: false, velho: null }; this.parado = null; this.sys = { t: INF, load: 0, ctrl: 0 }; this.irqSys = false; this.wdg = { on: false, rlr: 4095, pr: 0, t: INF }; this.csr = watchdog ? 1 << 29 : 0; this.dwt0 = this.cyc;
+    this.tim = { t0: INF, on: false, sr: 0, bdtr: 0, dier: 0, ccr: [0, 0, 0], sh: [0, 0, 0], arr: 2833, moe: false, tr: INF, up: INF, congelado: false };
+    this.adc = { jeosT: INF, jeos: false, ie: false, jdr: [0, 0, 0, 0, 0], start: false, dr: 0, regT: INF };
+    this.sp1 = { t: INF, tx: 0, rx: false, dr: 0, ult: 0, cs: true }; this.sp3 = { t: INF, tx: 0, rx: false, dr: 0, ult: 0, cs: true }; this.enc = { lat: 0, cmd: 0, resp: 0, ef: 0, errfl: 0 };
+    this.u = { cr1: 0, tx: false, txT: INF, rx: [], rxT: INF, dr: 0, rxne: false }; this.fcr = { tranca: true, k: 0 };
+    this.fd = { CCCR: 1, NBTP: 0x06000A03, RXGFC: 0, pend: [], put: 0, f: [{ put: 0, get: 0, n: 0 }, { put: 0, get: 0, n: 0 }], tec: 0, rec: 0, bo: false, joinT: INF, ram: new Uint32Array(212) };
+    this.resetEm = null; if (this.partidas) this.log('aviso', 'reiniciou: ' + motivo); this.partidas = (this.partidas || 0) + 1; this.drvLiga(false); this.agenda();
+  }
+  aperta() { this.reset('botão RESET'); }
+  energia(on) { this.ligado = on; }
+  /* chamado pela rede a cada passo */
+  acompanha() { this.fisica(this.cyc); if (this.apagado && this.vbus > 4.5) { this.apagado = false; this.reset('energizado'); } }
+  /* ---- pinos ---- */
+  saida(p, k) { const b = p << 8; return (this.gpio[b] >>> 2 * k & 3) === 1 && !!(this.gpio[b + 5] >>> k & 1); }
+  drvLiga(on) { const d = this.drv; if (on === d.on) return; d.on = on; if (on) { this.drvReset(); d.t = this.cyc; } }
+  drvPronto() { return this.drv.on && this.vbus > 5.8 && this.cyc - this.drv.t > 0.9 * MS; }
+  nfault() { return !this.w.nfault && this.drvPronto() && !this.drv.falha; } /* true = alto = sem falha */
+  gpioMudou(p) {
+    if (p === 0) {
+      const cs1 = (this.gpio[0] >>> 8 & 3) !== 1 || !!(this.gpio[5] >>> 4 & 1), cs3 = (this.gpio[0] >>> 30 & 3) !== 1 || !!(this.gpio[5] >>> 15 & 1);
+      if (cs1 !== this.sp1.cs) { this.sp1.cs = cs1; if (cs1) this.encQuadro(); } if (cs3 !== this.sp3.cs) { this.sp3.cs = cs3; if (cs3) this.drvQuadro(); }
+    } else if (p === 1) { this.drvLiga(this.saida(1, 2)); }
+    else if (p === 2) { this.leds = ((this.gpio[0x200] >>> 28 & 3) === 1 && !(this.gpio[0x205] >>> 14 & 1) ? 1 : 0) | ((this.gpio[0x200] >>> 30 & 3) === 1 && !(this.gpio[0x205] >>> 15 & 1) ? 2 : 0); }
+  }
+  /* ---- encoder AS5047P ---- */
+  acaso() { this.rnd = Math.imul(this.rnd, 1103515245) + 12345 | 0; return (this.rnd >>> 8 & 0xFFFF) / 65536 - 0.5; }
+  par(x) { let y = x & 0x7FFF; y ^= y >> 8; y ^= y >> 4; y ^= y >> 2; y ^= y >> 1; return x & 0x7FFF | (y & 1) << 15; }
+  encQuadro() { /* subida do CS: executa o comando e guarda a resposta */
+    const c = this.sp1.ult, e = this.enc, a = c & 0x3FFF; if (!this.w.encoder) return;
+    const ok = this.par(c) === c; if (!ok) { e.errfl |= 4; e.resp = this.par(0x4000); return; }
+    let d = 0; this.fisica(this.cyc);
+    if (a === 0x3FFF || a === 0x3FFE) { let g = this.w.sentido * (this.th + 0.0035 * Math.sin(this.th)) + this.w.montagem; g -= Math.floor(g / PI2) * PI2; d = (this.w.ima ? Math.floor(g / PI2 * 16384 + this.acaso() * 2) : Math.floor((this.acaso() + 0.5) * 16384)) & 0x3FFF; }
+    else if (a === 0x3FFC) d = this.w.ima ? 0x180 : 0x9FF; else if (a === 1) { d = e.errfl; e.errfl = 0; }
+    e.resp = this.par(d | (e.errfl ? 0x4000 : 0));
+  }
+  drvQuadro() { /* quadro do DRV8323: escreve na subida do CS */
+    const c = this.sp3.ult; if (!this.drv.on || c >> 15) return; const a = c >> 11 & 15; if (a < 2 || a > 6) return; const v = c & 0x7FF;
+    if (a === 2 && v & 1) { this.drv.falha = 0; this.drv.vds = 0; } this.drv.reg[a] = a === 2 ? v & ~1 : v;
+  }
+  drvLe(c) { const a = c >> 11 & 15, d = this.drv; if (!d.on || !(c >> 15)) return 0; if (a === 0) return d.falha ? 0x600 : 0; if (a === 1) return d.vds; return d.reg[a & 7]; }
+  /* ---- física ---- */
+  break_(q) { const t = this.tim; if (!(t.bdtr >> 12 & 1)) return; if (!(t.sr & 128)) this.breakT = this.cyc; t.sr |= 128; if (t.moe) { t.moe = false; t.bdtr &= ~(1 << 15); if (q) this.log('falha', q); } this.olha = true; }
+  /* Avança motor e barramento até c; a tensão é a média de cada passo, no máximo 1/4 do período de PWM */
+  fisica(c) { let n = 0; while (this.tFis < c - 1) { const dt = Math.min(1417, c - this.tFis); this.passoFis(dt / HZ); this.tFis += dt; if (++n > 4e6) break; } }
+  passoFis(h) {
+    const w = this.w, M = MOTOR, i = this.i, pol = M.polos, we = this.w_ * pol, te = this.th * pol, T = this.tim, d = this.drv, ponte = T.moe && !T.congelado && d.on && !d.falha && this.vbus > 5.8, V = this.vbus;
+    const sn = Math.sin(te), cs = Math.cos(te), e = [-we * M.fluxo * sn, -we * M.fluxo * (-0.5 * sn - 0.8660254 * cs), -we * M.fluxo * (-0.5 * sn + 0.8660254 * cs)];
+    let ib = 0;
+    if (ponte) {
+      const v = [0, 0, 0]; let vn = 0;
+      for (let k = 0; k < 3; k++) { const D = T.sh[k] / T.arr, s = i[k] > 0.1 ? 1 : i[k] < -0.1 ? -1 : i[k] * 10; let y = D * V - i[k] * (RDS + (1 - D) * SHUNT); if (D > 0) y -= s * (V + 2 * DIODO) * MORTO * 30000; v[k] = y; vn += (y - e[k]) / 3; }
+      if (w.curto) { /* fases A e B unidas por 50 mΩ, fora do motor */ const x = (v[0] - v[1] - 0.05 * this.iCurto) / 4e-6; this.iCurto += x * h; } else this.iCurto = 0;
+      for (let k = 0; k < 3; k++) i[k] += (v[k] - vn - e[k] - M.R * i[k]) / M.L * h;
+      const q = [i[0] + this.iCurto, i[1] - this.iCurto, i[2]]; this.iFase = q; for (let k = 0; k < 3; k++) ib += T.sh[k] / T.arr * q[k];
+      const lim = ((this.anal[0x1008 >> 2] & 4095) / 4096 - 0.5) * w.vdda / 0.05 + 0.4; /* comparadores: DAC3, com VDDA como referência */
+      for (let k = 0; k < 3; k++) { const y = Math.abs(q[k]); if (y > this.imax) this.imax = y; if (q[k] > lim && T.sh[k] < T.arr) { this.break_('comparador: fase ' + 'ABC'[k] + ' passou de ' + Math.round(lim) + ' A, ponte desligada'); } if (y * RDS > [0.06, 0.13, 0.2, 0.26, 0.31, 0.45, 0.53, 0.6, 0.68, 0.75, 0.94, 1.13, 1.3, 1.5, 1.7, 1.88][d.reg[5] & 15] && (d.reg[5] >> 6 & 3) === 0) { d.falha = 1; d.vds |= 1 << 5 - 2 * k; this.log('falha', 'DRV8323: tensão alta no MOSFET da fase ' + 'ABC'[k]); this.break_('nFAULT baixo: ponte desligada pelo TIM1'); } }
+    } else { /* só os diodos dos MOSFETs */
+      if (this.iCurto) this.iCurto = 0;
+      const con = []; for (let k = 0; k < 3; k++) if (Math.abs(i[k]) > 1e-3) con.push(k); else i[k] = 0;
+      if (con.length < 2) { i.fill(0); let a = 0, b = 0; for (let k = 1; k < 3; k++) { if (e[k] > e[a]) a = k; if (e[k] < e[b]) b = k; } if (e[a] - e[b] > V + 2 * DIODO) { i[a] = -2e-3; i[b] = 2e-3; } }
+      else {
+        const s = i.map((x) => Math.sign(x)), v = s.map((x) => x > 0 ? -DIODO : x < 0 ? V + DIODO : 0); let vn = 0; for (const k of con) vn += (v[k] - e[k]) / con.length; for (const k of con) { i[k] += (v[k] - vn - e[k] - M.R * i[k]) / M.L * h; if (Math.sign(i[k]) !== s[k]) i[k] = 0; }
+        if (con.length === 2) { const k = 3 - con[0] - con[1], vt = vn + e[k]; if (vt > V + DIODO) i[k] = -2e-3; else if (vt < -DIODO) i[k] = 2e-3; } const so = i[0] + i[1] + i[2]; const q = con.filter((k) => i[k]); if (q.length) for (const k of q) i[k] -= so / q.length;
+      }
+      this.iFase = [i[0], i[1], i[2]]; for (let k = 0; k < 3; k++) if (i[k] < 0) ib += i[k];
+    }
+    /* freio: comparador da placa ou pino do microcontrolador */
+    if (V > 31.7) this.freioHw = true; else if (V < 30.7) this.freioHw = false;
+    this.freio = (this.freioHw || this.saida(1, 9)) && V > 4; this.iFreio = this.freio && w.resistor ? V / 10 : 0; this.eFreio += this.iFreio * V * h;
+    const vf = this.ligado ? w.fonte : 0; let is = vf > 0.5 ? (vf - V) / w.rf : 0; if (is < 0 && !w.absorve) is = 0; if (is > 60) is = 60; this.iFonte += (is - this.iFonte) * Math.min(1, h * 5e4);
+    const tvs = V > 36.7 ? (V - 36.7) / 0.35 : 0; let nv = V + (is - ib - this.iFreio - tvs - (V > 2 ? 0.03 : 0)) / CBUS * h; if (is && !w.absorve && V < vf && nv > vf) nv = vf; if (is && Math.abs(vf - V) < 3 && h / (CBUS * w.rf) > 0.5) { const eq = vf - (ib + this.iFreio + 0.03) * w.rf; nv = w.absorve || eq < vf ? V + (eq - V) * (1 - Math.exp(-h / (CBUS * w.rf))) : Math.max(nv, V); }
+    this.vbus = Math.max(0, nv); if (this.vbus > this.vmax) this.vmax = this.vbus;
+    /* mecânica */
+    const J = M.J + w.inercia, iq = 2 / 3 * (-i[0] * sn + i[1] * (0.5 * sn + 0.8660254 * cs) + i[2] * (0.5 * sn - 0.8660254 * cs)); this.iq = iq; this.id = 2 / 3 * (i[0] * cs + i[1] * (-0.5 * cs + 0.8660254 * sn) + i[2] * (-0.5 * cs - 0.8660254 * sn));
+    const tm = 1.5 * pol * M.fluxo * iq; this.torque = tm; const at = M.atrito + (w.tipo === 'atrito' ? Math.abs(w.carga) : 0), ext = w.tipo === 'empurra' ? w.carga : 0;
+    if (w.travado) { this.w_ = 0; } else { let f = tm + ext - M.visc * this.w_; if (Math.abs(this.w_) < 0.05 && Math.abs(f) < at) this.w_ = 0; else { const s = this.w_ > 0.05 ? 1 : this.w_ < -0.05 ? -1 : Math.sign(f), a = (f - s * at) / J * h; const nw = this.w_ + a; this.w_ = this.w_ * nw < 0 && Math.abs(f) < at ? 0 : nw; } this.th += this.w_ * h; }
+  }
+  /* ---- eventos no tempo ---- */
+  agenda() { const n = Math.min(this.tim.tr, this.tim.up, this.adc.jeosT, this.sys.t, this.wdg.t, this.u.txT, this.u.rxT, this.fd.joinT, this.resetEm ? 0 : INF); this.next = n; }
+  eventos() {
+    for (let g = 0; g < 1000; g++) {
+      if (this.resetEm) { const [m, w] = this.resetEm; this.reset(m, w); return; }
+      const T = this.tim, c = this.cyc;
+      if (T.up <= c && T.up <= T.tr && T.up <= this.adc.jeosT) { this.fisica(T.up); for (let k = 0; k < 3; k++) T.sh[k] = T.ccr[k]; T.up += 2 * T.arr; if (!this.nfault() && (this.gpio[0x100] >>> 24 & 3) === 2) this.break_(this.w.nfault ? 'nFAULT baixo: ponte desligada pelo TIM1' : null); if (this.vbus < 3.6) { this.pr_queda(); return; } }
+      else if (T.tr <= c && T.tr <= this.adc.jeosT) { this.fisica(T.tr); this.amostra(); T.tr += 2 * T.arr; if (this.adc.start) this.adc.jeosT = Math.min(this.adc.jeosT, T.tr - 2 * T.arr + 448); }
+      else if (this.adc.jeosT <= c) { this.adc.jeosT = INF; this.adc.jeos = true; this.olha = true; }
+      else if (this.sys.t <= c) { this.sys.t += this.sys.load + 1; this.irqSys = true; this.olha = true; }
+      else if (this.u.txT <= c) { this.u.tx = false; this.u.txT = INF; this.olha = true; }
+      else if (this.u.rxT <= c) { this.u.dr = this.u.rx.shift(); this.u.rxne = true; this.u.rxT = this.u.rx.length ? c + 87 * US : INF; this.olha = true; }
+      else if (this.fd.joinT <= c) { this.fd.joinT = INF; if (this.fd.bo) { this.fd.bo = false; this.fd.tec = this.fd.rec = 0; this.log('ok', 'CAN de volta'); } }
+      else if (this.wdg.t <= c) { this.log('falha', 'watchdog: o programa parou, reinício'); this.reset('watchdog', true); return; }
+      else break;
+    }
+    this.agenda();
+  }
+  pr_queda() { this.apagado = true; this.reset('alimentação caiu'); this.dorme = true; this.tim.moe = false; this.sys.t = INF; this.next = INF; this.leds = 0; }
+  amostra() { /* começo da conversão, no meio da condução dos MOSFETs inferiores */
+    const T = this.tim, a = this.adc, cal = this.saida(2, 13), g = [5, 10, 20, 40][this.drv.reg[6] >> 6 & 3], q = this.iFase || [0, 0, 0], est = this.drvPronto(), off = [6, -9, 4];
+    const ad = (v) => Math.max(0, Math.min(4095, Math.round(v / this.w.vdda * 4096 + this.acaso() * 3)));
+    const so = (k) => { if (!est) return 0; const lig = T.moe ? T.sh[k] < T.arr - 60 : q[k] > 0; const i = cal || !lig ? 0 : q[k] + (k === 0 ? this.w.erroMed : 0); return ad(this.w.vdda / 2 + g * SHUNT * i) + off[k]; };
+    a.jdr[1] = so(0); a.jdr[0] = so(1); a.jdr[2] = so(2); a.jdr[3] = ad(this.vbus * 6.8 / 106.8 * this.w.divisor); const Rn = 1e4 * Math.exp(3610 * (1 / (this.w.temp + 273.15) - 1 / 298.15)); a.jdr[4] = ad(this.w.vdda * Rn / (Rn + 1e4));
+  }
+  /* conversão regular do ADC1: só VREFINT, no canal 18 */
+  regular() {
+    const a = this.adc, A = this.anal, smp = A[0x18 >> 2] >> 24 & 7, cic = ([2.5, 6.5, 12.5, 24.5, 47.5, 92.5, 247.5, 640.5][smp] + 12.5) * 4;
+    if ((A[0x30 >> 2] >> 6 & 31) !== 18) this.aviso('conversão regular em canal sem modelo'); if (!(A[0x308 >> 2] >> 22 & 1)) this.aviso('VREFINT lido sem VREFEN'); if (cic - 50 < 4 * US) this.aviso('VREFINT amostrado por menos de 4 µs');
+    if (a.regT !== INF && a.regT > this.cyc) this.aviso('ADSTART com conversão em andamento'); if (this.cyc + cic > this.tim.tr) this.aviso('leitura de VREFINT cruza a das correntes');
+    a.dr = Math.max(0, Math.min(4095, Math.round(this.w.vref / this.w.vdda * 4096 + this.acaso() * 3))); a.regT = this.cyc + cic;
+  }
+  /* ---- depurador: para e continua o núcleo ---- */
+  para() {
+    if (this.parado) return; this.fisica(this.cyc); const T = this.tim, z = (k) => this.ppb.get(k) | 0; this.parado = { c: this.cyc, up: T.up, tr: T.tr, sys: this.sys.t, wdg: this.wdg.t };
+    if (z(0xE0042010) >> 11 & 1) { T.congelado = true; T.up = T.tr = INF; } if (z(0xE0042008) >> 12 & 1) this.wdg.t = INF; this.sys.t = INF; this.agenda();
+  }
+  segue() {
+    const p = this.parado; if (!p) return; this.fisica(this.cyc); const T = this.tim, d = this.cyc - p.c; this.parado = null; if (T.congelado) { T.congelado = false; T.up = p.up + d; T.tr = p.tr + d; }
+    if (this.wdg.t === INF) this.wdg.t = p.wdg + d; this.sys.t = p.sys + d; this.dwt0 += d; this.isr0 += d; this.olha = true; this.agenda();
+  }
+  run(ate) { while (this.parado && this.cyc < ate) { this.cyc = Math.max(this.cyc, Math.min(this.next, ate)); if (this.cyc >= this.next) this.eventos(); } if (!this.parado) super.run(ate); }
+  /* ---- cache de dados e área de sistema ---- */
+  lento(a, n) {
+    if (a === 0x1FFF75AA) return this.calVref;
+    if (a >= FLASH0 + 0x1F800 && a < FLASH0 + 0x20000 && this.apb[0x22000 >> 2] >> 10 & 1) {
+      this.dc.lido = true; const v = this.dc.velho; if (v) { this.aviso('página da flash relida pelo cache velho'); let x = 0; for (let k = 0; k < n; k++) x |= v[a - FLASH0 - 0x1F800 + k] << 8 * k; return x; }
+    }
+    return super.lento(a, n);
+  }
+  gravaHist() { const q = this.iFase || [0, 0, 0]; this.hist.grava(this.cyc / MS, [q[0], q[1], q[2], this.iq || 0, this.id || 0, this.w_ * 60 / PI2, this.vbus, this.iFreio, this.th / PI2]); }
+  atende() {
+    if (this.primask) return; const at = this.pilhaIrq.length ? this.pilhaIrq[this.pilhaIrq.length - 1][1] : 256; let n = 0, p = at; const en = this.ppb.get(0xE000E100) | 0, en1 = this.ppb.get(0xE000E104) | 0, pr = (k) => this.ppb.get(0xE000E400 + k) | 0;
+    const tenta = (k, q) => { if (q < p) { p = q; n = k; } };
+    if (this.adc.jeos && this.adc.ie && en >> 18 & 1) tenta(34, pr(18)); if (this.tim.sr & 0x2080 && this.tim.dier & 128 && en >> 24 & 1) tenta(40, pr(24));
+    if (this.irqSys && this.sys.ctrl & 2) tenta(15, this.ppb.get(0xE000ED23) | 0); if (en1 >> 7 & 1 && (this.u.rxne && this.u.cr1 & 32 || !this.u.tx && this.u.cr1 & 128)) tenta(55, pr(39));
+    if (!n) return; if (n === 15) this.irqSys = false; this.entraIrq(n, p); if (n === 34) { this.isr0 = this.cyc; }
+  }
+  voltaIrq(x) { const n = this.pilhaIrq.length && this.pilhaIrq[this.pilhaIrq.length - 1][0]; if (n === 34) { const d = this.cyc - this.isr0; if (d > (this.isrMax || 0)) this.isrMax = d; this.isrN = (this.isrN || 0) + 1; this.isrSoma = (this.isrSoma || 0) + d; } super.voltaIrq(x); }
+  /* ---- registradores ---- */
+  pr(a, n) {
+    const o = a & 0x3FF, b = a - o;
+    if (a >= 0xE0000000) { if (a === 0xE0001004) return this.cyc - this.dwt0; if (a === 0xE000E010) return this.sys.ctrl; if (a === 0xE000ED0C) return 0xFA050000 | 0; return this.ppb.get(a) | 0; }
+    if (a >= 0x48000000 && a < 0x48001800) { const p = (a - 0x48000000) >> 10, k = o >> 2; if (k === 4) { let v = this.gpio[p << 8 | 5]; if (p === 1) v = v & ~(1 << 12) | (this.nfault() ? 1 << 12 : 0); return v; } return this.gpio[(a - 0x48000000) >> 2]; }
+    if (a >= 0x50000000 && a < 0x50001400) {
+      if (o === 0 && b === 0x50000000 && a === 0x50000000) return 1 | (this.adc.jeos ? 64 : 0) | (this.adc.regT <= this.cyc ? 4 : 0); if (a === 0x50000040) { if (this.adc.regT !== INF && this.adc.regT > this.cyc) this.aviso('VREFINT lido antes do fim da conversão'); this.adc.regT = INF; return this.adc.dr; } if (a === 0x50000100) return 1; if (a === 0x50000008 || a === 0x50000108) return this.anal[a - 0x50000000 >> 2] & 0x7FFFFFFF & (this.adc.regT <= this.cyc || this.adc.regT === INF ? ~4 : -1);
+      if (a >= 0x50000080 && a < 0x50000090) return this.adc.jdr[1 + (o - 128 >> 2)]; if (a === 0x50000180) return this.adc.jdr[0]; return this.anal[a - 0x50000000 >> 2];
+    }
+    const R = this.apb[a - 0x40000000 >> 2];
+    switch (b) {
+      case 0x40021000: if (o === 0) return R & ~(1 << 25 | 1 << 17 | 1 << 10) | (R >> 24 & 1) << 25 | (R >> 16 & 1 && this.w.cristal ? 1 << 17 : 0) | 1 << 10; if (o === 8) return R & ~12 | (R & 3) << 2; if (o === 0x94) return this.csr; return R;
+      case 0x40022000: if (o === 0x10) return 0; return R;
+      case 0x40003000: return 0;
+      case 0x40012C00: { const T = this.tim; if (o === 0x10) { if (!this.nfault() && (this.gpio[0x100] >>> 24 & 3) === 2) this.break_(null); return T.sr; } if (o === 0x44) return T.bdtr | (T.moe ? 1 << 15 : 0); return R; }
+      case 0x40013000: case 0x40003C00: { const s = b === 0x40013000 ? this.sp1 : this.sp3; if (s.t <= this.cyc) { s.t = INF; s.rx = true; } if (o === 8) return (s.rx ? 1 : 0) | 2 | (s.t !== INF ? 128 : 0); if (o === 12) { s.rx = false; return s.dr; } return R; }
+      case 0x40004800: if (o === 0) return this.u.cr1; if (o === 0x1C) return (this.u.rxne ? 32 : 0) | (this.u.tx ? 0 : 128) | 64; if (o === 0x24) { this.u.rxne = false; return this.u.dr; } return R;
+      case 0x40006400: return this.fdLe(o);
+      case 0x4000A400: return o < 848 ? this.fd.ram[o >> 2] : 0;
+    }
+    if (a >= 0x40024000 && a !== 0xE0042008) this.aviso('leitura em endereço sem modelo ' + hx(a)); return R;
+  }
+  pw(a, v, n) {
+    const o = a & 0x3FF, b = a - o;
+    if (a >= 0xE0000000) {
+      if (a === 0xE000E014) { this.sys.load = v; return; } if (a === 0xE000E010) { this.sys.ctrl = v; this.sys.t = v & 1 ? this.cyc + this.sys.load + 1 : INF; this.agenda(); return; }
+      if (a >= 0xE000E100 && a < 0xE000E110) { this.ppb.set(a, this.ppb.get(a) | v); this.olha = true; return; } if (a >= 0xE000E180 && a < 0xE000E190) { this.ppb.set(a - 128, this.ppb.get(a - 128) & ~v); return; }
+      if (a === 0xE000ED0C && v & 4) { this.resetEm = ['pedido pelo programa', false]; this.next = 0; return; } this.ppb.set(a, v); return;
+    }
+    if (a >= 0x48000000 && a < 0x48001800) {
+      const p = (a - 0x48000000) >> 10, k = o >> 2, q = p << 8; if (!(this.apb[0x2104C >> 2] >> p & 1)) { this.aviso('GPIO sem clock'); return; }
+      if (k === 6) this.gpio[q + 5] = this.gpio[q + 5] & ~(v >>> 16) | v & 65535; else this.gpio[q + k] = v; if (k === 6 || k === 0 || k === 5) this.gpioMudou(p); return;
+    }
+    if (a >= 0x50000000 && a < 0x50001400) {
+      if (a === 0x50000000) { if (v & 64) this.adc.jeos = false; return; } if (a === 0x50000004) this.adc.ie = !!(v & 64); this.anal[a - 0x50000000 >> 2] = v; if (a === 0x50000008 && v & 4) this.regular(); if (a === 0x50000008 && v & 8) { if (!(v & 1)) this.aviso('ADC iniciado sem ADEN'); this.adc.start = true; } return;
+    }
+    const ix = a - 0x40000000 >> 2, old = this.apb[ix]; if (ix >= this.apb.length) { this.aviso('escrita em endereço sem modelo ' + hx(a)); return; } this.apb[ix] = v;
+    switch (b) {
+      case 0x40021000: if (o === 0x94 && v >> 23 & 1) this.csr = 0; if (o === 8 && (v & 3) === 3) { const p = this.apb[0x2100C >> 2], m = (p >> 4 & 15) + 1, N = p >> 8 & 127, f = 16 / m * N / 2; if (f !== 170) this.aviso('relógio de ' + f + ' MHz'); if ((this.apb[0x22000 >> 2] & 15) < 4) this.aviso('flash sem estados de espera'); if (this.apb[0x7080 >> 2] >> 8 & 1) this.aviso('regulador sem modo reforçado'); } return;
+      case 0x40022000: this.flashReg(o, v); return;
+      case 0x40003000: if (o === 0) { if (v === 0xCCCC) this.wdg.on = true; if (this.wdg.on && (v === 0xAAAA || v === 0xCCCC)) { this.wdg.t = this.cyc + (this.apb[0x3008 >> 2] + 1) * (4 << this.apb[0x3004 >> 2]) / 32000 * HZ; this.agenda(); } } return;
+      case 0x40012C00: this.timEsc(o, v); return;
+      case 0x40013000: case 0x40003C00: if (o === 12) { const um = b === 0x40013000, s = um ? this.sp1 : this.sp3, c = this.apb[(um ? 0x13000 : 0x3C00) >> 2]; if (!(c & 64)) this.aviso('SPI desligada'); if (s.cs) this.aviso('SPI sem seleção do chip'); if ((c & 3) !== 1) this.aviso('SPI fora do modo 1'); s.ult = v & 65535; s.t = this.cyc + 16 * (2 << (c >> 3 & 7)); s.dr = um ? (this.w.encoder ? this.enc.resp : 65535) : this.drvLe(s.ult); } return;
+      case 0x40004800: if (o === 0) { this.u.cr1 = v; this.olha = true; } else if (o === 0x28) { this.u.tx = true; this.u.txT = this.cyc + 10 * (this.apb[0x480C >> 2] || 1476); this.agenda(); this.onSerial(String.fromCharCode(v & 255)); } return;
+      case 0x40006400: this.fdEsc(o, v); return;
+      case 0x4000A400: if (o < 848) this.fd.ram[o >> 2] = v; return;
+    }
+  }
+  timEsc(o, v) {
+    const T = this.tim;
+    switch (o) {
+      case 0: if (v & 1 && !T.on) { T.on = true; this.fisica(this.cyc); T.up = this.cyc + 2 * T.arr; T.tr = this.cyc + (this.apb[0x12C40 >> 2] || T.arr); this.agenda(); } return;
+      case 0x0C: T.dier = v; this.olha = true; return; case 0x10: T.sr &= v; if (!this.nfault() && (this.gpio[0x100] >>> 24 & 3) === 2) this.break_(null); return; case 0x2C: T.arr = v; return;
+      case 0x34: case 0x38: case 0x3C: T.ccr[o - 0x34 >> 2] = Math.min(v, T.arr); return;
+      case 0x44: { this.fisica(this.cyc); const m = !!(v >> 15 & 1) && !(T.sr & 128 && !this.nfault()); if (m && !T.moe) { if (!this.drvPronto()) this.aviso('PWM ligado com o DRV8323 fora de serviço'); if ((this.drv.reg[6] >> 6 & 3) !== 1) this.aviso('PWM ligado com ganho errado no DRV8323'); } T.moe = m; T.bdtr = v & ~(1 << 15); return; }
+    }
+  }
+  flashReg(o, v) {
+    const f = this.fcr, x = this.apb;
+    if (o === 0) { if (!(v >> 18 & 1)) this.aviso('FLASH_ACR sem DBG_SWEN: depurador desligado'); if (v >> 12 & 1) { if (v >> 10 & 1) this.aviso('DCRST com o cache de dados ligado'); else this.dc = { lido: false, velho: null }; } return; }
+    if (o === 8) { if (v >>> 0 === 0x45670123) f.k = 1; else if (v >>> 0 === 0xCDEF89AB && f.k === 1) { f.tranca = false; f.k = 0; } return; }
+    if (o !== 0x14) return; if (v >>> 31) { f.tranca = true; return; } if (f.tranca) { this.aviso('flash trancada'); return; }
+    if (v >> 16 & 1 && v & 2) { const p = v >> 3 & 127; if (p === 63 && this.dc.lido) this.dc.velho = this.flash.slice(0x1F800, 0x20000); this.flash.fill(255, p * 2048, p * 2048 + 2048); if (this.tim.moe) this.aviso('flash apagada com a ponte ligada'); this.cyc += 22 * MS; this.log('ok', 'configuração gravada na flash (núcleo parado por 22 ms)'); }
+  }
+  gravaFlash(a, x, n) { if (this.fcr.tranca || !(this.apb[0x22014 >> 2] & 1)) { this.aviso('escrita na flash sem PG'); return; } const o = a - FLASH0; for (let k = 0; k < n; k++) { this.flash[o + k] &= x >> 8 * k; if (this.dc.velho && o >= 0x1F800) this.dc.velho[o + k - 0x1F800] = x >> 8 * k; } this.cyc += 7000; }
+  /* ---- FDCAN ---- */
+  canAtivo() { return this.ligado && !this.apagado && this.w.cabo && !(this.fd.CCCR & 1) && this.fd.joinT === INF && this.w.cristal && !this.saida(1, 7); }
+  fdLe(o) { const f = this.fd; switch (o) { case 0x18: return f.CCCR; case 0x1C: return f.NBTP; case 0x44: return f.bo ? 128 : 0; case 0x90: case 0x98: { const q = f.f[o === 0x90 ? 0 : 1]; return q.n | q.get << 8 | q.put << 16; } case 0xC4: return f.pend.length >= 3 ? 1 << 21 : f.put << 16; case 0xC8: return f.pend.reduce((m, k) => m | 1 << k, 0); } return this.apb[0x6400 + o >> 2]; }
+  fdEsc(o, v) {
+    const f = this.fd; switch (o) {
+      case 0x18: { const a = f.CCCR; f.CCCR = v; if (a & 1 && !(v & 1)) { const bt = (f.NBTP >> 16 & 511) + 1; const tq = (f.NBTP >> 8 & 255) + (f.NBTP & 127) + 3; if (16e6 / bt / tq !== 5e5) this.aviso('CAN fora de 500 kbit/s'); f.joinT = this.cyc + (f.bo ? 1419 : 11) * 2 * US; this.agenda(); } if (v & 1) { f.joinT = INF; if (!(a & 1)) f.pend = []; } return; }
+      case 0x1C: f.NBTP = v; return; case 0x94: case 0x9C: { const q = f.f[o === 0x94 ? 0 : 1]; if (q.n) { q.n--; q.get = ((v & 7) + 1) % 3; } return; }
+      case 0xCC: for (let k = 0; k < 3; k++) if (v >> k & 1) { f.pend.push(k); f.put = (k + 1) % 3; } return; case 0xD0: f.pend = f.pend.filter((k) => !(v >> k & 1)); return;
+    }
+  }
+  canProximo() { const f = this.fd; if (!f.pend.length) return null; const k = f.pend[0], e = 158 + 18 * k, n = Math.min(8, f.ram[e + 1] >> 16 & 15), d = []; for (let j = 0; j < n; j++) d.push(f.ram[e + 2 + (j >> 2)] >> 8 * (j & 3) & 255); return { id: f.ram[e] >> 18 & 0x7FF, d, k }; }
+  canEnviado(k) { const f = this.fd; f.pend = f.pend.filter((x) => x !== k); if (f.tec) f.tec--; }
+  canFalhou(ruim) { const f = this.fd; if (ruim || f.tec < 128) f.tec += 8; if (f.tec > 255 && !f.bo) { f.bo = true; f.CCCR |= 1; f.pend = []; this.log('falha', 'CAN: bus-off por excesso de erros'); } }
+  canRecebe(id, d) {
+    const f = this.fd, ls = this.apb[0x6480 >> 2] >> 16 & 31; for (let k = 0; k < ls; k++) { const w = f.ram[k], t = w >> 27 & 7; if (!t || w >>> 30 !== 1 || (w >> 16 & 0x7FF) !== id && (w & 0x7FF) !== id) continue; const q = f.f[t - 1]; if (q.n >= 3) { this.perdidas = (this.perdidas || 0) + 1; return; } const e = (t === 1 ? 44 : 98) + 18 * q.put; f.ram[e] = id << 18; f.ram[e + 1] = d.length << 16; f.ram[e + 2] = (d[0] | d[1] << 8 | d[2] << 16 | d[3] << 24) >>> 0; f.ram[e + 3] = (d[4] | d[5] << 8 | d[6] << 16 | d[7] << 24) >>> 0; q.put = (q.put + 1) % 3; q.n++; return; }
+  }
+  escreve(texto) { for (const c of texto) this.u.rx.push(c.charCodeAt(0)); if (this.u.rxT === INF) this.u.rxT = this.cyc + 87 * US; this.agenda(); }
+}
+</script>
+<script>/* Dois acionamentos e um mestre no mesmo cabo CAN, a 500 kbit/s. */
+'use strict';
+const MODOS = ['nenhum', 'torque', 'velocidade', 'posição', 'seguir'];
+const hex = (a) => Array.from(a, (b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+const num = (v, n) => v.toFixed(n).replace('.', ',');
+/* Bits de um quadro CAN padrão, com CRC-15 e bits de enchimento */
+function canBits(id, data) {
+  const b = [0], p = (v, n) => { for (let k = n - 1; k >= 0; k--) b.push(v >> k & 1); };
+  p(id, 11); p(0, 3); p(data.length, 4); for (const d of data) p(d, 8);
+  let c = 0; for (const x of b) { const f = x ^ (c >> 14 & 1); c = c << 1 & 0x7fff; if (f) c ^= 0x4599; } p(c, 15);
+  const o = []; let run = 0, last = -1; for (const x of b) { o.push(x); if (x === last) run++; else { run = 1; last = x; } if (run === 5) { o.push(1 - x); last = 1 - x; run = 1; } }
+  return [...o, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1];
+}
+const BIT = 340; /* ciclos de 170 MHz por bit */
+
+const volta = (v) => 'volta ' + (v >> 14) + ', ' + num((v & 16383) / 16384 * 360, 0) + '°';
+class Rede {
+  constructor(firmware) {
+    this.cyc = 0; this.onBus = () => {}; this.cur = null; this.free = 0; this.quadros = []; this.curto = false; this.histT = 0; this.total = 0;
+    this.mod = [1, 2].map((n) => new Modulo(firmware, n, this, 'Módulo ' + n));
+    this.mestre = { on: true, envio: [], prox: 60 * MS, visto: [], tent: 0, cmd: [null, { liga: false, limpa: false, modo: 2, limite: 10, valor: 0 }, { liga: false, limpa: false, modo: 2, limite: 10, valor: 0 }] };
+  }
+  get ms() { return this.cyc / MS; }
+  run(ate) {
+    while (this.cyc < ate) {
+      let t = Math.min(ate, this.cyc + 100 * US); if (this.free > this.cyc && this.free < t) t = this.free; if (this.cur && this.cur.fim > this.cyc && this.cur.fim < t) t = this.cur.fim;
+      for (const m of this.mod) { m.run(t); m.acompanha(); }
+      this.cyc = t;
+      if (this.cur && this.cur.fim <= t) this.fim(); if (!this.cur && t >= this.free) this.disputa(); this.fala();
+      if (t >= this.histT) { this.histT += 200 * US; for (const m of this.mod) m.gravaHist(); }
+    }
+  }
+  /* Todos tentam falar juntos; vence o menor identificador */
+  disputa() {
+    if (this.curto) { return; }
+    const L = []; for (const m of this.mod) if (m.canAtivo()) { const q = m.canProximo(); if (q) L.push({ quem: m, ...q }); }
+    if (this.mestre.on && this.mestre.envio.length) L.push({ quem: null, ...this.mestre.envio[0] });
+    if (!L.length) return; L.sort((a, b) => a.id - b.id); const g = L.filter((x) => x.id === L[0].id), q = g[0], bits = canBits(q.id, q.d);
+    this.cur = { quem: q.quem, t: this.cyc, bits, id: q.id, d: q.d, L: g, fim: this.cyc + bits.length * BIT }; this.quadros.push(this.cur); if (this.quadros.length > 300) this.quadros.splice(0, 100); this.ocupado = (this.ocupado || 0) + bits.length * BIT;
+  }
+  fim() {
+    const q = this.cur, M = this.mestre; this.cur = null; this.free = this.cyc + 3 * BIT; this.total++;
+    const nos = this.mod.filter((m) => m.canAtivo()), ouve = nos.filter((m) => !q.L.some((x) => x.quem === m)), mestreOuve = M.on && q.quem, difere = q.L.some((x) => String(x.d) !== String(q.d));
+    if (!this.curto && !difere && (ouve.length || mestreOuve)) {
+      for (const x of q.L) if (!x.quem) { M.envio.shift(); M.tent = 0; } else x.quem.canEnviado(x.k);
+      for (const m of ouve) m.canRecebe(q.id, q.d); if (mestreOuve) this.ouve(q.id, q.d); this.onBus(this.ms, q);
+    } else { q.falhou = true; this.free += 20 * BIT; for (const x of q.L) if (!x.quem) { if (++M.tent > 20) { M.envio.shift(); M.tent = 0; } } else x.quem.canFalhou(difere); }
+  }
+  ouve(id, d) {
+    const n = id & 63, v = this.mestre.visto[n] || (this.mestre.visto[n] = {}), i16 = (k) => sx(d[k] | d[k + 1] << 8, 16); v.t = this.ms;
+    if ((id & 0x7C0) === 0x180) { v.pos = d[0] | d[1] << 8 | d[2] << 16 | d[3] << 24; v.tm = this.ms; v.rpm = i16(4); v.iq = i16(6) / 100; }
+    else if ((id & 0x7C0) === 0x280) { v.estado = d[0] & 15; v.bits = d[0]; v.falhas = d[2] | d[3] << 8; v.vbus = (d[4] | d[5] << 8) / 100; v.temp = sx(d[6], 8); v.ient = sx(d[7], 8) / 10; }
+  }
+  fala() {
+    const M = this.mestre; if (!M.on) { M.envio = []; return; } if (this.cyc < M.prox) return; M.prox += 50 * MS; if (M.envio.length > 4) return;
+    for (const n of [1, 2]) { const c = M.cmd[n], lim = Math.round(c.limite * 100); M.envio.push({ id: 0x100 + n, d: [(c.liga ? 1 : 0) | (c.limpa ? 2 : 0), c.modo, lim & 255, lim >> 8, c.valor & 255, c.valor >> 8 & 255, c.valor >> 16 & 255, c.valor >> 24 & 255] }); c.limpa = false; }
+  }
+  texto(q) {
+    const n = q.id & 63, d = q.d, i16 = (k) => sx(d[k] | d[k + 1] << 8, 16);
+    if (q.id < 0x180) { const v = d[4] | d[5] << 8 | d[6] << 16 | d[7] << 24; return 'para o módulo ' + n + ': ' + (d[0] & 2 ? 'desliga e limpa a falha' : !(d[0] & 1) ? 'ponte desligada' : ['nada', 'torque com ' + num(v / 1000, 1) + ' A', 'gire a ' + num(v / 10, 0) + ' rpm', 'vá para a ' + volta(v), 'siga o módulo ' + v][d[1]]); }
+    if (q.id < 0x280) return 'estou na ' + volta(d[0] | d[1] << 8 | d[2] << 16 | d[3] << 24) + ', ' + i16(4) + ' rpm, ' + num(i16(6) / 100, 1) + ' A';
+    const f = d[2] | d[3] << 8; return ESTADOS[d[0] & 15] + (f ? ' (' + FALHAS.filter((x, k) => f >> k & 1).map((x) => x[0]).join(', ') + ')' : '') + ', ' + num((d[4] | d[5] << 8) / 100, 1) + ' V';
+  }
+}
+</script>
+<script>/* Cenários automáticos. No console de simulador.html: rodarCenarios() */
+'use strict';
+let PAGINAS = null; /* configuração alinhada, gravada pelo próprio firmware */
+async function rodarCenarios(filtro) {
+  const out = [], rpm = (m) => m.w_ * 60 / PI2, G = (a, b, c) => a >= b && a <= c;
+  const T = async (nome, f, op = {}) => {
+    await new Promise((r) => setTimeout(r)); if (filtro && !filtro.test(nome)) return;
+    const R = new Rede(BIN), L = [], o = { R, L, a: R.mod[0], b: R.mod[1], anda: (ms) => R.run(R.cyc + ms * MS), cmd: (n, x) => Object.assign(R.mestre.cmd[n], x), v: (n) => R.mestre.visto[n] || {}, falha: (n) => (R.mestre.visto[n] || {}).falhas || 0, quando: (re) => { const e = L.find((x) => re.test(x[2])); return e ? e[0] : null; } };
+    let ser = ''; R.mod.forEach((m, k) => { m.onLog = (t, c, s) => L.push([t, k + 1, s]); }); R.mod[0].onSerial = (c) => { ser += c; }; o.ser = () => ser;
+    /* tempo, em µs, da causa até a ponte desligar */
+    o.corte = (m, faz, max = 50) => { const t = R.cyc; faz(); while (m.tim.moe && R.cyc - t < max * MS) R.run(R.cyc + 5 * US); return m.tim.moe ? INF : (R.cyc - t) / US; };
+    /* maior valor em um trecho */
+    o.max = (ms, g) => { let x = -INF; for (let k = 0; k < ms; k++) { R.run(R.cyc + MS); x = Math.max(x, g()); } return x; };
+    if (op.prep) op.prep(o); if (!op.cru) { PAGINAS.forEach((p, k) => R.mod[k].flash.set(p, 0x1F800)); } o.anda(150);
+    let r; try { r = f(o); } catch (e) { r = [false, String(e.stack || e)]; } const av = R.mod.flatMap((m) => m.avisos);
+    (globalThis.RES = out).push({ nome, ok: r[0] === true && !av.length, info: r[1], avisos: av, isr: Math.max(...R.mod.map((m) => m.isrMax || 0)), pilha: Math.max(...R.mod.map((m) => RAM0 + RAM_TAM - m.minSp)) });
+  };
+  const alinhar = (o) => { o.cmd(1, { liga: true, modo: 2, valor: 0 }); o.cmd(2, { liga: true, modo: 2, valor: 0 }); o.anda(1700); };
+  if (!PAGINAS) { const R = new Rede(BIN); R.run(150 * MS); for (const n of [1, 2]) Object.assign(R.mestre.cmd[n], { liga: true, modo: 2, valor: 0 }); R.run(1900 * MS); PAGINAS = R.mod.map((m) => m.flash.slice(0x1F800, 0x1F810)); }
+  const gira = (o, n, v, x = {}) => { o.cmd(n, { liga: true, modo: 2, valor: v * 10, ...x }); };
+
+  await T('Partida: ponte desligada, driver configurado', (o) => { const m = o.a, r = m.drv.reg; return [!m.tim.moe && o.v(1).estado === 1 && r[3] === 0x322 && r[4] === 0x522 && r[5] === 0x113 && r[6] === 0x240, 'estado ' + ESTADOS[o.v(1).estado] + ', registradores ' + r.slice(2, 7).map((x) => x.toString(16)).join(' ')]; });
+  await T('Alinhamento mede sentido e ângulo zero', (o) => {
+    alinhar(o); const e = [o.a, o.b].map((m) => { const d = new DataView(m.flash.buffer), w = d.getUint32(0x1F804, true), s = w >> 8 & 1 ? -1 : 1, off = d.getFloat32(0x1F808, true), c = 4 * (s * m.w.montagem + (s * m.w.sentido - 1) * m.th) - off; return [s === m.w.sentido && !!(w >> 16 & 1), Math.abs(Math.atan2(Math.sin(c), Math.cos(c))) * 180 / Math.PI]; });
+    return [e.every((x) => x[0] && x[1] < 6), 'erro elétrico de ' + e.map((x) => num(x[1], 1) + '°').join(' e ') + '; módulo 2 com encoder invertido'];
+  }, { cru: true });
+  await T('Alinhamento com o eixo travado', (o) => { o.a.w.travado = true; o.cmd(1, { liga: true, modo: 2, valor: 0 }); o.anda(2500); const w = new DataView(o.a.flash.buffer).getUint32(0x1F804, true); return [!o.a.tim.moe && !!(o.falha(1) & 2048) && (w === 0xFFFFFFFF || !(w >> 16 & 1)), 'falha ' + o.falha(1) + ', nada gravado']; }, { cru: true });
+  for (const v of [300, 1000, 3000, -2000]) await T('Velocidade de ' + v + ' rpm', (o) => { gira(o, 1, v); o.anda(900); let s = 0; for (let k = 0; k < 100; k++) { o.anda(1); s += rpm(o.a) / 100; } return [Math.abs(s - v) < 0.01 * Math.abs(v) + 2, num(s, 1) + ' rpm, erro ' + num(Math.abs(s / v - 1) * 100, 2) + ' %']; });
+  await T('Reversão de 2000 para -2000 rpm', (o) => { gira(o, 1, 2000); o.anda(600); o.a.vmax = 0; gira(o, 1, -2000); const t = o.R.ms; while (rpm(o.a) > -1950 && o.R.ms - t < 2000) o.anda(1); return [o.R.ms - t < 900 && !o.falha(1) && o.a.vmax < 34, num(o.R.ms - t, 0) + ' ms, VBUS máximo de ' + num(o.a.vmax, 1) + ' V']; });
+  await T('Carga súbita de 0,2 Nm a 1500 rpm', (o) => { gira(o, 1, 1500); o.anda(700); o.a.w.carga = 0.2; let min = 9999; for (let k = 0; k < 400; k++) { o.anda(1); min = Math.min(min, rpm(o.a)); } return [min > 1000 && Math.abs(rpm(o.a) - 1500) < 25, 'cai até ' + num(min, 0) + ' rpm e volta a ' + num(rpm(o.a), 0) + '; Iq de ' + num(o.a.iq, 1) + ' A']; });
+  await T('Torque: 3 A pedidos com o eixo travado', (o) => { o.a.w.travado = true; o.cmd(1, { liga: true, modo: 1, valor: 3000 }); o.anda(400); return [Math.abs(o.a.iq - 3) < 0.15 && Math.abs(o.a.id) < 0.15, 'Iq = ' + num(o.a.iq, 2) + ' A, Id = ' + num(o.a.id, 2) + ' A']; });
+  await T('Torque sem carga não dispara', (o) => { o.cmd(1, { liga: true, modo: 1, valor: 3000 }); const x = o.max(1500, () => rpm(o.a)); return [x < 4300, 'máximo de ' + num(x, 0) + ' rpm']; });
+  await T('Posição: meia volta e volta', (o) => { const p = o.v(1).pos, le = () => o.a.th / PI2 * 360, z = le(); o.cmd(1, { liga: true, modo: 3, valor: p + 8192 }); o.anda(900); const e1 = le() - z - 180; o.cmd(1, { valor: p }); o.anda(900); const e2 = le() - z; return [Math.abs(e1) < 1 && Math.abs(e2) < 1, 'erros de ' + num(e1, 2) + '° e ' + num(e2, 2) + '°']; });
+  await T('Posição segura contra 0,1 Nm', (o) => { const p = o.v(1).pos, z = o.a.th; o.cmd(1, { liga: true, modo: 3, valor: p }); o.anda(400); Object.assign(o.a.w, { tipo: 'empurra', carga: 0.1 }); o.anda(900); const e = (o.a.th - z) / PI2 * 360; return [Math.abs(e) < 1 && !o.falha(1), 'desvio final de ' + num(e, 2) + '°']; });
+  await T('Limite de corrente pedido pelo mestre', (o) => { gira(o, 1, 2000, { limite: 4 }); o.a.w.inercia = 3e-4; const x = o.max(400, () => Math.abs(o.a.iq)); return [G(x, 3.7, 4.5), 'Iq máximo de ' + num(x, 2) + ' A para 4 A pedidos']; });
+  await T('20 A por até 2 s, depois 10 A', (o) => { o.a.w.travado = true; o.cmd(1, { liga: true, modo: 1, valor: 20000, limite: 20 }); o.anda(500); const a = o.a.iq, t = o.R.ms; while (o.a.iq > 15 && o.R.ms - t < 4000) o.anda(5); const d = (o.R.ms - t + 480) / 1000; o.anda(300); return [G(a, 19, 21) && G(d, 1.6, 2.2) && o.a.iq < 10.3, num(a, 1) + ' A por ' + num(d, 1) + ' s, depois ' + num(o.a.iq, 1) + ' A']; });
+  await T('Entrada limitada a 8 A', (o) => { gira(o, 1, 3500, { limite: 20 }); o.a.w.carga = 0.7; o.a.w.fonte = 20; o.anda(600); const x = o.max(300, () => o.a.iFonte); return [G(x, 7, 8.6) && rpm(o.a) > 800 && !o.falha(1), 'fonte entrega ' + num(x, 1) + ' A a ' + num(rpm(o.a), 0) + ' rpm']; });
+  await T('Motor travado no modo velocidade', (o) => { gira(o, 1, 1000); o.a.w.travado = true; const t = o.R.ms; while (!(o.falha(1) & 256) && o.R.ms - t < 4000) o.anda(5); return [!o.a.tim.moe && o.falha(1) === 256 && o.R.ms - t < 2200, 'desliga em ' + num((o.R.ms - t) / 1000, 1) + ' s']; });
+  await T('Travou girando a 2000 rpm', (o) => { gira(o, 1, 2000); o.anda(600); o.a.imax = 0; o.a.w.travado = true; o.anda(2200); return [!o.a.tim.moe && o.falha(1) === 256 && o.a.imax < 26, 'pico de ' + num(o.a.imax, 1) + ' A, falha ' + o.falha(1)]; });
+  await T('Ponto a ponto: módulo 2 segue o módulo 1', (o) => { o.cmd(2, { liga: true, modo: 4, valor: 1 }); gira(o, 1, 0); o.anda(300); const d = o.a.th - o.b.th; gira(o, 1, 600); let e = 0; for (let k = 0; k < 1500; k++) { o.anda(1); if (k > 500) e = Math.max(e, Math.abs(o.a.th - o.b.th - d)); } gira(o, 1, 0); o.anda(700); const f = Math.abs(o.a.th - o.b.th - d); return [e * 180 / Math.PI < 12 && f * 180 / Math.PI < 1.5 && !o.falha(2), 'atraso de até ' + num(e * 180 / Math.PI, 1) + '° a 600 rpm; parado, ' + num(f * 180 / Math.PI, 2) + '°']; });
+  await T('Seguindo, o módulo 1 some do cabo', (o) => { o.cmd(2, { liga: true, modo: 4, valor: 1 }); gira(o, 1, 600); o.anda(700); const t = o.corte(o.b, () => { o.a.w.cabo = false; }, 200); o.anda(300); return [t < 70000 && !!(o.falha(2) & 1024) && !o.a.tim.moe, 'módulo 2 desliga em ' + num(t / 1000, 0) + ' ms; módulo 1, sem mestre, também']; });
+  await T('Seguindo, o módulo 1 perde o encoder', (o) => { o.cmd(2, { liga: true, modo: 4, valor: 1 }); gira(o, 1, 600); o.anda(700); const t = o.corte(o.b, () => { o.a.w.encoder = false; }, 200); o.anda(100); return [t < 70000 && !o.a.tim.moe && !!(o.falha(2) & 1024) && !(o.falha(1) & 1024), 'módulo 1 se cala e o módulo 2 desliga em ' + num(t / 1000, 0) + ' ms']; });
+  await T('Mestre desligado', (o) => { gira(o, 1, 1000); gira(o, 2, 1000); o.anda(600); const t = o.corte(o.a, () => { o.R.mestre.on = false; }, 500); o.anda(100); return [G(t, 1e5, 21e4) && !o.b.tim.moe, 'pontes desligam em ' + num(t / 1000, 0) + ' ms']; });
+  await T('Cabo CAN em curto', (o) => { gira(o, 1, 1000); o.anda(600); const t = o.corte(o.a, () => { o.R.curto = true; }, 500); o.R.curto = false; o.anda(700); return [t < 21e4 && !!(o.falha(1) & 32), 'desliga em ' + num(t / 1000, 0) + ' ms e volta a falar no CAN']; });
+  await T('nFAULT do driver', (o) => { gira(o, 1, 1000); o.anda(600); const t = o.corte(o.a, () => { o.a.w.nfault = true; }); o.a.w.nfault = false; o.anda(400); return [t < 50 && o.falha(1) === 1 && !o.a.tim.moe, 'ponte desligada em ' + num(t, 0) + ' µs, sem religar sozinha']; });
+  await T('Encoder: cabo solto', (o) => { gira(o, 1, 2000); o.anda(600); const t = o.corte(o.a, () => { o.a.w.encoder = false; }); o.anda(100); return [t < 1000 && o.falha(1) === 16, 'ponte desligada em ' + num(t, 0) + ' µs']; });
+  await T('Encoder: ímã solto', (o) => { gira(o, 1, 2000); o.anda(600); o.a.imax = 0; const t = o.corte(o.a, () => { o.a.w.ima = false; }); o.anda(100); return [t < 1000 && !!(o.falha(1) & 16) && o.a.imax < 26, 'ponte desligada em ' + num(t, 0) + ' µs, pico de ' + num(o.a.imax, 1) + ' A']; });
+  await T('Sem encoder, não liga', (o) => { gira(o, 1, 1000); o.anda(300); return [!o.a.tim.moe && o.falha(1) === 16, 'falha ' + o.falha(1)]; }, { prep: (o) => { o.a.w.encoder = false; } });
+  await T('Curto entre as fases A e B', (o) => { gira(o, 1, 1000); o.anda(600); o.a.imax = 0; const t = o.corte(o.a, () => { o.a.w.curto = true; }); o.anda(100); return [t < 150 && !!(o.falha(1) & 3) && o.a.imax < 120, 'ponte desligada em ' + num(t, 0) + ' µs, falha ' + o.falha(1) + ', pico de ' + num(o.a.imax, 0) + ' A']; });
+  await T('Medida de corrente com defeito', (o) => { gira(o, 1, 500); o.anda(500); const t = o.corte(o.a, () => { o.a.w.erroMed = 6; }); o.anda(100); return [t < 1000 && o.falha(1) === 512, 'ponte desligada em ' + num(t, 0) + ' µs']; });
+  await T('Subtensão: a fonte cai para 8 V', (o) => { gira(o, 1, 1000); o.anda(600); o.a.w.fonte = 8; o.anda(200); return [!o.a.tim.moe && !!(o.falha(1) & 4), 'falha ' + o.falha(1) + ' a ' + num(o.a.vbus, 1) + ' V']; });
+  await T('Falta de energia e retorno', (o) => { gira(o, 1, 1000); o.anda(500); o.a.energia(false); o.anda(900); const ap = o.a.apagado; o.a.energia(true); o.anda(400); return [ap && !o.a.tim.moe && o.v(1).estado === 1, 'volta pronto, sem girar sozinho']; });
+  await T('Fonte de 32 V: não liga', (o) => { gira(o, 1, 1000); o.anda(300); return [!o.a.tim.moe && !!(o.falha(1) & 8), 'falha ' + o.falha(1)]; }, { prep: (o) => { o.a.w.fonte = 32; o.a.w.resistor = false; } });
+  await T('Regeneração com resistor de freio', (o) => { o.a.w.inercia = 5e-4; gira(o, 1, 3000); o.anda(1500); o.a.vmax = 0; o.a.eFreio = 0; gira(o, 1, 0); const t = o.R.ms; while (rpm(o.a) > 30 && o.R.ms - t < 6000) o.anda(5); return [o.a.vmax < 32 && !o.falha(1) && o.a.eFreio > 1, 'para em ' + num((o.R.ms - t) / 1000, 2) + ' s, VBUS até ' + num(o.a.vmax, 1) + ' V, ' + num(o.a.eFreio, 1) + ' J no resistor']; });
+  await T('Regeneração sem resistor', (o) => { o.a.w.inercia = 5e-4; o.a.w.resistor = false; gira(o, 1, 3000); o.anda(1500); o.a.vmax = 0; gira(o, 1, 0); const t = o.R.ms; while (rpm(o.a) > 30 && o.R.ms - t < 9000) o.anda(5); return [o.a.vmax < 33 && !o.falha(1), 'sem onde pôr a energia, freia pouco: ' + num(rpm(o.a), 0) + ' rpm após ' + num((o.R.ms - t) / 1000, 1) + ' s, VBUS até ' + num(o.a.vmax, 1) + ' V']; });
+  await T('Freio ligado demais: o firmware corta', (o) => { o.a.w.fonte = 30.2; let on = 0, tot = 0; for (let k = 0; k < 6000; k += 2) { o.anda(2); if (o.a.saida(1, 9)) on += 2; tot += 2; } const p = on / tot * 91; return [on > 0 && p < 45, 'ligado ' + num(on / tot * 100, 0) + ' % do tempo, média de ' + num(p, 0) + ' W em ' + tot / 1000 + ' s']; });
+  await T('RESET em movimento', (o) => { gira(o, 1, 2000); o.anda(600); const v = rpm(o.a); o.a.aperta(); const moe = o.a.tim.moe; o.anda(300); const parada = !o.a.tim.moe && o.v(1).estado === 1; o.cmd(1, { liga: false }); o.anda(120); o.cmd(1, { liga: true, valor: 5000 }); o.anda(900); return [!moe && parada && Math.abs(rpm(o.a) - 500) < 20 && !o.falha(1), 'desliga a ' + num(v, 0) + ' rpm, espera novo comando e volta a girar']; });
+  await T('Religa com o motor ainda girando', (o) => { o.a.w.inercia = 5e-4; gira(o, 1, 2500); o.anda(1500); o.cmd(1, { liga: false }); o.anda(150); const v = rpm(o.a); o.a.imax = 0; o.cmd(1, { liga: true }); o.anda(700); return [v > 1500 && o.a.imax < 13 && !o.falha(1), 'religa a ' + num(v, 0) + ' rpm com pico de ' + num(o.a.imax, 1) + ' A']; });
+  await T('Falha só sai com desligar e limpar', (o) => { gira(o, 1, 800); o.anda(500); o.a.w.nfault = true; o.anda(20); o.a.w.nfault = false; o.anda(300); const x = !o.a.tim.moe; o.cmd(1, { liga: false, limpa: true }); o.anda(150); const y = o.v(1).estado === 1; o.cmd(1, { liga: true }); o.anda(700); return [x && y && Math.abs(rpm(o.a) - 800) < 20, 'limpou e voltou a ' + num(rpm(o.a), 0) + ' rpm']; });
+  for (const v of [3.16, 3.41]) await T('Alimentação de ' + num(v, 2) + ' V com 28 V na entrada', (o) => {
+    let falso = 0, certo = 0, ant = false, e = 0; const passo = () => { o.a.vmax = 0; o.anda(1); const x = o.a.saida(1, 9); if (x && !ant) { if (o.a.vmax < 29.5) falso++; else certo++; } ant = x; };
+    gira(o, 1, 1500); for (let k = 0; k < 1000; k++) { passo(); if (k >= 700) e = Math.max(e, Math.abs(o.v(1).vbus - o.a.vbus)); }
+    o.a.w.travado = true; o.cmd(1, { modo: 1, valor: 10000, limite: 10 }); o.anda(400); let q = 0; for (let k = 0; k < 50; k++) { passo(); q += o.a.iq / 50; }
+    return [e < 0.15 && !falso && Math.abs(q - 10) < 0.2 && !o.falha(1), 'VBUS lido com erro de até ' + num(e, 2) + ' V; freio ligado sem motivo ' + falso + ' vezes e com VBUS real acima de 29,5 V ' + certo + '; ' + num(q, 2) + ' A para 10 A pedidos'];
+  }, { prep: (o) => Object.assign(o.a.w, { vdda: v, fonte: 28 }) });
+  await T('28 V com todas as tolerâncias contra', (o) => {
+    gira(o, 1, 2000); o.anda(700); const liga = o.a.tim.moe, x = o.v(1).vbus; o.a.w.inercia = 3e-4; o.a.eFreio = 0; gira(o, 1, 0); let on = 0; for (let k = 0; k < 900; k++) { o.anda(1); if (o.a.saida(1, 9)) on++; } const s = o.a.saida(1, 9); o.anda(500);
+    return [liga && G(x, 28.8, 29.2) && on > 0 && !s && !o.a.saida(1, 9) && !o.falha(1), 'lê ' + num(x, 1) + ' V e mesmo assim liga; o freio atua na freada (' + on + ' ms) e solta'];
+  }, { prep: (o) => Object.assign(o.a.w, { vdda: 3.16, fonte: 28, vref: 1.212 / 1.0159, divisor: 1.0216 }) });
+  await T('Depurador continua ligado e o cache é limpo', (o) => {
+    const acr = () => o.a.apb[0x22000 >> 2], a = acr(), r = []; const f = o.a.flashReg; o.a.flashReg = function (e, v) { if (e === 0) r.push(v >>> 0); return f.call(this, e, v); }; o.a.escreve('alinhar\r'); o.anda(100); const b = acr();
+    return [!!(a >> 18 & 1) && !!(b >> 18 & 1) && r.some((v) => v >> 12 & 1 && !(v >> 10 & 1)) && !!(b >> 10 & 1) && !(b >> 12 & 1) && /gravado/.test(o.ser()), 'FLASH_ACR = ' + b.toString(16) + ' depois de gravar'];
+  });
+  await T('Núcleo parado pelo depurador a 1500 rpm', (o) => {
+    gira(o, 1, 1500); o.anda(700); o.a.imax = 0; const n = (o.a.ppb.get(0xE0042010) | 0) >> 11 & 1; o.a.para(); o.anda(3); const i = Math.max(...o.a.iFase.map(Math.abs)); o.anda(200); const v = rpm(o.a), e = o.R.ms; o.a.segue(); o.anda(700);
+    return [!!n && i < 0.01 && o.a.imax < 12, 'corrente zero em até 3 ms, eixo solto a ' + num(v, 0) + ' rpm; ao continuar: ' + ESTADOS[o.v(1).estado] + ', falha ' + o.falha(1) + ', pico de ' + num(o.a.imax, 1) + ' A'];
+  });
+  await T('Cristal não parte', (o) => { o.cmd(1, { liga: true }); o.anda(400); return [!o.a.tim.moe && !!(o.a.leds & 2) && o.a.fd.joinT === INF && !o.v(1).t && /cristal/.test(o.ser()), 'LED de falha aceso, CAN calado']; }, { prep: (o) => { o.a.w.cristal = false; } });
+  await T('Placa quente: 90 °C reduz, 105 °C desliga', (o) => { o.a.w.travado = true; o.a.w.temp = 90; o.cmd(1, { liga: true, modo: 1, valor: 10000, limite: 10 }); o.anda(500); const a = o.a.iq; o.a.w.temp = 105; o.anda(300); return [G(a, 4.6, 5.3) && !o.a.tim.moe && !!(o.falha(1) & 64), num(a, 1) + ' A a 90 °C, falha ' + o.falha(1) + ' a 105 °C']; });
+  await T('Sensor de temperatura solto', (o) => { gira(o, 1, 500); o.anda(400); o.a.w.temp = -200; o.anda(300); return [!o.a.tim.moe && !!(o.falha(1) & 64), 'falha ' + o.falha(1)]; });
+  await T('Malha de controle parada: watchdog', (o) => { gira(o, 1, 500); o.anda(400); o.a.tim.tr = INF; o.a.agenda(); o.anda(300); return [o.quando(/watchdog/) != null && !o.a.tim.moe && /watchdog/.test(o.ser()), 'reinício com a ponte desligada']; });
+  await T('Endereço pelo console', (o) => { o.a.escreve('no 9\r'); o.anda(300); return [!!o.v(9).t && String(o.a.flash.slice(0x1F800, 0x1F810)) === String(paginaConfig(9, 1, true, new Float32Array(PAGINAS[0].buffer, 8, 1)[0])), 'responde como nó 9 depois de reiniciar']; });
+  await T('Comandos inválidos são ignorados', (o) => { gira(o, 1, 500); o.anda(400); const E = o.R.mestre.envio; for (const [id, d] of [[0x100, [1, 2, 0, 4, 0, 1, 0, 0]], [0x101, [1, 9, 0, 4, 0, 1, 0, 0]], [0x101, [5, 2, 0, 4, 0, 0, 0, 0]], [0x101, [1, 4, 0, 4, 1, 0, 0, 0]], [0x101, [0, 2]]]) E.push({ id, d }); o.anda(45); const a = o.a.tim.moe, b = !o.b.tim.moe; E.push({ id: 0x100, d: [0, 0, 0, 0, 0, 0, 0, 0] }); o.R.mestre.prox += 100 * MS; o.anda(20); return [a && b && !o.a.tim.moe, 'cinco quadros recusados; o desligamento geral é aceito']; });
+  return out;
+}
+</script>
+<script>
+'use strict';
+const BIN = Uint8Array.from(atob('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'), (c) => c.charCodeAt(0));
+const $ = (id) => document.getElementById(id), T0 = 'transparent';
+let R, speed = 1, paused = false, demo = null, ser = '', sel = 0, jan = 400, show = null, showT = 0, now = 0, ritmo = 1, frames = 0, giro = [0, 0];
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const cola = (id, nodes, cls) => { const p = $(id), fim = p.scrollHeight - p.scrollTop - p.clientHeight < 40, d = el('div', cls); d.append(...nodes); p.append(d); while (p.childElementCount > 200) p.firstChild.remove(); if (fim) p.scrollTop = 1e9; };
+const say = (s) => { $('cap').textContent = s; }, press = (b, on) => b.setAttribute('aria-pressed', !!on);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const PROB = [['', 'Nenhum'], ['encoder', 'Cabo do encoder solto'], ['ima', 'Ímã do eixo solto'], ['cabo', 'Cabo CAN solto'], ['nfault', 'Driver avisa falha'], ['curto', 'Curto entre fases A e B'], ['medida', 'Medida de corrente errada'], ['baixa', 'Fonte caiu para 8 V'], ['sem', 'Sem alimentação'], ['quente', 'Placa a 105 °C'], ['semfreio', 'Sem resistor de freio'], ['cristal', 'Cristal parado']];
+const CARGA = [['', 'Sem carga'], ['leve', 'Atrito 0,05 Nm'], ['pesada', 'Atrito 0,2 Nm'], ['volante', 'Volante pesado'], ['empurra', 'Peso puxando 0,1 Nm'], ['travado', 'Eixo travado']];
+const MODO = { 2: ['Velocidade', -3500, 3500, 50, 'rpm', 10], 3: ['Posição', -720, 720, 5, 'graus', 16384 / 360], 1: ['Torque', -10, 10, 0.5, 'A', 1000], 4: ['Seguir o outro', 0, 0, 1, '', 0] };
+const RODIZIO = 200; /* no tempo real, mostra uma mensagem de comando ou movimento de cada vez */
+
+function problema(k, p) {
+  const m = R.mod[k], w = m.w; m.prob = p; Object.assign(w, { encoder: p !== 'encoder', ima: p !== 'ima', cabo: p !== 'cabo', nfault: p === 'nfault', curto: p === 'curto', erroMed: p === 'medida' ? 6 : 0, fonte: p === 'baixa' ? 8 : 24, temp: p === 'quente' ? 105 : 32, resistor: p !== 'semfreio' });
+  m.energia(p !== 'sem'); const x = p !== 'cristal'; if (x !== w.cristal) { w.cristal = x; m.aperta(); } sync();
+}
+function carga(k, c) { const w = R.mod[k].w; R.mod[k].cg = c; Object.assign(w, { tipo: c === 'empurra' ? 'empurra' : 'atrito', carga: { leve: 0.05, pesada: 0.2, empurra: 0.1 }[c] || 0, inercia: c === 'volante' ? 5e-4 : 0, travado: c === 'travado' }); sync(); }
+/* valor da tela para o valor da mensagem; a posição é relativa ao ponto em que o motor foi ligado */
+function manda(k, x) {
+  const c = R.mestre.cmd[k + 1], u = R.ui[k]; Object.assign(u, x); if ('modo' in x) { if (!('val' in x)) u.val = 0; const v = R.mestre.visto[k + 1]; u.zero = v ? v.pos || 0 : 0; } if (x.liga && !c.liga) { const v = R.mestre.visto[k + 1]; u.zero = v ? v.pos || 0 : 0; }
+  c.liga = u.liga; c.modo = u.modo; c.limite = u.lim; c.valor = u.modo === 4 ? 2 - k : Math.round(u.val * MODO[u.modo][5]) + (u.modo === 3 ? u.zero : 0); sync();
+}
+function boot() {
+  R = new Rede(BIN); R.ui = [0, 1].map(() => ({ liga: false, modo: 2, val: 1000, lim: 10, zero: 0 })); ser = ''; show = null; for (const id of ['log', 'conv', 'ser']) $(id).textContent = '';
+  R.mod.forEach((m, k) => { m.prob = m.cg = ''; m.onLog = (t, c, s) => cola('log', [el('b', '', num(t / 1000, 3) + ' s  '), 'M' + (k + 1) + ' ' + s], c); manda(k, {}); }); R.mod[0].onSerial = (c) => { ser = (ser + c).slice(-3000); };
+  let ult = 0; const est = [0, 0].map(() => ''); R.onBus = (t, q) => { if (q.id > 0x280) { const k = R.mod.indexOf(q.quem), e = q.d[0] & 15, f = q.d[2] | q.d[3] << 8, s = ESTADOS[e] + (f ? ': ' + FALHAS.filter((x, i) => f >> i & 1).map((x) => x[1]).join('; ') : ''); if (s !== est[k]) { est[k] = s; cola('log', [el('b', '', num(t / 1000, 3) + ' s  '), 'M' + (k + 1) + ' ' + s], f ? 'bad' : ''); } } const cmd = q.id < 0x180; if (speed === 1 && now - ult < RODIZIO && !(cmd && R.mudou)) return; if (cmd) R.mudou = false; ult = now; const n = q.quem ? 'Módulo ' + (q.id & 63) : 'Mestre'; cola('conv', [el('code', '', num(t / 1000, 3) + '  '), el('b', q.quem ? 'mo' : 'me', n), ': ' + R.texto(q) + '  ', el('code', '', q.id.toString(16).toUpperCase() + ' ' + hex(q.d))]); };
+  sync();
+}
+/* ---- montagem ---- */
+for (let k = 0; k < 2; k++) {
+  const c = el('div', 'cmd'); c.id = 'c' + k; c.innerHTML = '<h3>Comando para o módulo ' + (k + 1) + '</h3><div class="row"><button class="li"></button><span class="seg mo">' + [2, 3, 1, 4].map((m) => '<button data-v="' + m + '">' + (m === 4 ? 'Seguir M' + (2 - k) : MODO[m][0]) + '</button>').join('') + '</span></div><label class="f"><span class="vt"></span><input type="range" class="vv"></label><label class="f"><span class="lt"></span><input type="range" class="ll" min="1" max="20" step="1"></label><p class="sabe"></p>';
+  $('cmds').append(c); const q = (s) => c.querySelector(s);
+  q('.li').onclick = () => { const v = R.mestre.visto[k + 1], f = v && v.estado === 4; if (f) R.mestre.cmd[k + 1].limpa = true; manda(k, { liga: f ? false : !R.ui[k].liga }); };
+  q('.mo').onclick = (e) => { if (e.target.dataset.v) manda(k, { modo: +e.target.dataset.v }); }; q('.vv').oninput = (e) => manda(k, { val: +e.target.value }); q('.ll').oninput = (e) => manda(k, { lim: +e.target.value });
+  const s = el('section', 'mod'); s.id = 'm' + k; const opt = (l) => l.map((p) => '<option value="' + p[0] + '">' + p[1] + '</option>').join('');
+  s.innerHTML = '<header><h2>Módulo ' + (k + 1) + ' <span class="tag"></span></h2><div class="leds"><span class="led" style="--c:#4dff7c"><i></i>RUN</span><span class="led" style="--c:#ff5d5d"><i></i>FAULT</span></div></header><div class="corpo"><canvas class="mot" role="img" aria-label="Motor ' + (k + 1) + ' visto de frente"></canvas><div class="num">' + ['Velocidade', 'Ângulo', 'Iq', 'Id', 'VBUS', 'Entrada', 'Torque', 'Freio'].map((n) => '<div><span>' + n + '</span><b></b></div>').join('') + '</div></div><p class="av"></p><div class="l2"><label>Carga no eixo<select class="cg">' + opt(CARGA) + '</select></label><label>Defeito<select class="pb">' + opt(PROB) + '</select></label><label>Placa<button class="rs">RESET</button></label></div>';
+  $('mods').append(s); s.querySelector('.cg').onchange = (e) => carga(k, e.target.value); s.querySelector('.pb').onchange = (e) => problema(k, e.target.value); s.querySelector('.rs').onclick = () => { if (!R.mod[k].apagado) R.mod[k].aperta(); };
+}
+function sync() {
+  for (let k = 0; k < 2; k++) {
+    const c = $('c' + k), u = R.ui[k], M = MODO[u.modo], q = (s) => c.querySelector(s), v = q('.vv'); v.min = M[1]; v.max = M[2]; v.step = M[3]; v.value = u.val; v.disabled = u.modo === 4; q('.vt').textContent = u.modo === 4 ? 'Copia o movimento do módulo ' + (2 - k) + ', que ouve direto no cabo' : M[0] + ' pedida: '.replace('pedida', u.modo === 1 ? 'pedido' : 'pedida') + num(u.val, u.modo === 1 ? 1 : 0) + ' ' + M[4];
+    q('.ll').value = u.lim; q('.lt').textContent = 'Corrente máxima: ' + u.lim + ' A' + (u.lim > 10 ? ' (acima de 10 A, só por até 2 s)' : ''); for (const b of q('.mo').children) press(b, +b.dataset.v === u.modo);
+    $('m' + k).querySelector('.cg').value = R.mod[k].cg; $('m' + k).querySelector('.pb').value = R.mod[k].prob;
+  }
+  R.mudou = true; press($('mon'), R.mestre.on); press($('curto'), R.curto); press($('pause'), paused); for (const [i, v] of [['vel', speed], ['sel', sel], ['jan', jan]]) for (const b of $(i).children) press(b, +b.dataset.v === v);
+}
+$('vel').onclick = (e) => { if (e.target.dataset.v) { speed = +e.target.dataset.v; sync(); } }; $('sel').onclick = (e) => { if (e.target.dataset.v) { sel = +e.target.dataset.v; sync(); } }; $('jan').onclick = (e) => { if (e.target.dataset.v) { jan = +e.target.dataset.v; sync(); } };
+$('mon').onclick = () => { R.mestre.on = !R.mestre.on; sync(); }; $('curto').onclick = () => { R.curto = !R.curto; sync(); }; $('reset').onclick = () => { demo = null; boot(); say('Tudo reiniciado.'); }; $('pause').onclick = () => { paused = !paused; sync(); };
+$('env').onclick = () => { const t = $('lin').value.trim(); if (t) { R.mod[0].escreve(t + '\r'); $('lin').value = ''; } }; $('lin').onkeydown = (e) => { if (e.key === 'Enter') $('env').click(); };
+/* ---- demonstração: tempos em milissegundos do relógio de quem assiste ---- */
+const vel = (v, j) => { speed = v; if (j) jan = j; }, zera = (k) => { R.mestre.cmd[k + 1].limpa = true; manda(k, { liga: false }); };
+const DEMO = [
+  [0, 'Dois acionamentos no mesmo cabo CAN. As placas partem com a ponte desligada e configuram o driver.', () => { boot(); vel(1, 400); sel = 0; }],
+  [3500, 'Primeira ligação: o firmware gira o campo devagar para descobrir a posição dos ímãs em relação ao encoder. Depois grava na flash.', () => { manda(0, { liga: true, modo: 2, val: 0 }); manda(1, { liga: true, modo: 2, val: 0 }); manda(0, { val: 0 }); }],
+  [9500, 'Módulo 1 a 1000 rpm. O controle mede as correntes 30 mil vezes por segundo.', () => manda(0, { val: 1000 })],
+  [14000, 'O eixo ganhou uma carga. Agora 100 vezes mais lento: as três correntes são senoides, uma atrás da outra, e empurram os ímãs.', () => { carga(0, 'pesada'); vel(0.01, 40); }],
+  [23000, 'Tempo real. Com carga, o Iq sobe para manter a velocidade; o Id fica em zero.', () => vel(1, 8000)],
+  [28000, 'O módulo 2 passa a seguir o módulo 1. Ele ouve a posição direto do outro, sem o mestre no meio.', () => { carga(0, ''); manda(0, { val: 0 }); }],
+  [30000, 'O módulo 2 passa a seguir o módulo 1. Ele ouve a posição direto do outro, sem o mestre no meio.', () => { manda(1, { modo: 4 }); manda(0, { modo: 3 }); }],
+  [32500, 'Módulo 1 vai para 270 graus. O módulo 2 acompanha.', () => manda(0, { val: 270 })],
+  [36500, 'E volta para 90 graus negativos.', () => manda(0, { val: -90 })],
+  [41000, 'Freada com um volante pesado: o motor vira gerador, o VBUS sobe e o resistor de freio queima a energia.', () => { manda(1, { modo: 2, val: 0 }); carga(0, 'volante'); manda(0, { modo: 2, val: 3000 }); }],
+  [44500, 'Freando.', () => manda(0, { val: 0 })],
+  [48000, 'O cabo do encoder solta com o motor girando. O firmware percebe em menos de meio milissegundo e desliga a ponte.', () => { carga(0, ''); manda(0, { val: 1500 }); }],
+  [50500, 'Cabo do encoder solto. A ponte desliga e o motor para por inércia.', () => problema(0, 'encoder')],
+  [55000, 'Defeito corrigido. O motor só volta depois de o mestre desligar, limpar a falha e ligar de novo.', () => { problema(0, ''); zera(0); }],
+  [57500, 'Religado.', () => manda(0, { liga: true, val: 1000 })],
+  [61000, 'O mestre foi desligado. Em 0,2 s os dois módulos param por conta própria.', () => { manda(1, { val: 1000 }); }],
+  [63000, 'O mestre foi desligado. Em 0,2 s os dois módulos param por conta própria.', () => { R.mestre.on = false; }],
+  [68000, 'Fim. Agora é com você: mude a velocidade, ponha carga, provoque um defeito.', () => { R.mestre.on = true; zera(0); zera(1); }],
+];
+$('demo').onclick = () => { demo = { t: 0, k: 0 }; paused = false; };
+/* ---- tempo ---- */
+function advance(dt, real = dt) {
+  if (demo) { while (demo && demo.k < DEMO.length && demo.t >= DEMO[demo.k][0]) { const [, s, f] = DEMO[demo.k++]; f(); say(s); sync(); } demo.t += dt; if (demo.k >= DEMO.length) demo = null; }
+  const alvo = dt * speed * MS, ini = R.cyc, end = ini + alvo, t0 = performance.now(); while (R.cyc < end) { R.run(Math.min(end, R.cyc + MS)); if (performance.now() - t0 > 45) break; } ritmo = ritmo * 0.95 + 0.05 * (R.cyc - ini) / (real * speed * MS);
+}
+let last = 0;
+function frame(t) { const real = Math.max(1, Math.min(500, t - last)), dt = Math.min(50, real); last = t; if (!paused) { now += dt; advance(dt, real); } draw(); requestAnimationFrame(frame); }
+/* ---- desenho ---- */
+function tela(cv) { const W = cv.clientWidth, H = cv.clientHeight, d = devicePixelRatio || 1; if (!W) return null; if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H); return { cv, g, W, H }; }
+/* Motor de frente: 12 bobinas em volta, 8 ímãs no rotor */
+function motor(k) {
+  const m = R.mod[k], s = tela($('m' + k).querySelector('.mot')); if (!s) return; const { g, W, H } = s, r = Math.min(W, H) / 2 - 4, q = m.iFase || [0, 0, 0], cor = ['#5aa6f5', '#ff8d4f', '#23d3b0'], M = 4; g.translate(W / 2, H / 2);
+  g.fillStyle = '#2b3b35'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+  for (let j = 0; j < 12; j++) { /* bobina j: eixo magnético da fase repetido a cada volta elétrica */
+    const f = j % 3, a = -(j * PI2 / 12); g.save(); g.rotate(a); const x = Math.min(1, Math.abs(q[f]) / 6); g.fillStyle = '#4c5f57'; g.fillRect(r * 0.62, -r * 0.1, r * 0.3, r * 0.2); g.globalAlpha = 0.18 + 0.82 * x; g.fillStyle = cor[f]; g.fillRect(r * 0.67, -r * 0.155, r * 0.2, r * 0.31); g.globalAlpha = 1; g.fillStyle = '#fff'; g.font = '600 ' + Math.round(r * 0.11) + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(r * 0.77, 0); g.rotate(-a); g.fillText('ABC'[f], 0, 0); g.restore();
+  }
+  g.save(); g.rotate(-m.th); g.fillStyle = '#8a9a93'; g.beginPath(); g.arc(0, 0, r * 0.5, 0, 7); g.fill();
+  for (let j = 0; j < 2 * M; j++) { g.fillStyle = j % 2 ? '#e9eeec' : '#d8474a'; g.beginPath(); const a = (j - 0.44) * Math.PI / M, b = (j + 0.44) * Math.PI / M; g.arc(0, 0, r * 0.57, a, b); g.arc(0, 0, r * 0.44, b, a, true); g.fill(); }
+  g.fillStyle = '#cfd8d4'; g.beginPath(); g.arc(0, 0, r * 0.16, 0, 7); g.fill(); g.strokeStyle = '#17342b'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(r * 0.4, 0); g.stroke(); g.restore();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+function fio() {
+  const s = tela($('fio')); if (!s) return; const { g, W, H } = s, y = 54, X = [W / 4, 3 * W / 4], xm = W / 2, ink = css('--ink2'); g.lineCap = 'round';
+  const lig = (a, b, c, d, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
+  for (const o of [-3, 3]) { lig(xm + o, 0, xm + o, y + o, 2, ink); lig(X[0] - 30, y + o, X[1] + 30, y + o, 2, ink); X.forEach((x, k) => { if (R.mod[k].w.cabo) lig(x + o, y + o, x + o, H, 2, ink); else lig(x + o, y + 24, x + o + 8, H, 2, ink); }); }
+  g.fillStyle = ink; g.font = '12px system-ui'; g.fillText('par CAN, 500 kbit/s', X[0] - 30, y - 12); if (R.curto) { g.fillStyle = css('--bad'); g.fillText('curto entre os fios', X[1] - 80, y - 12); g.fillRect(X[1] + 10, y - 5, 5, 10); }
+  const ult = R.quadros[R.quadros.length - 1]; if (speed < 0.05) { if (ult && show !== ult) { show = ult; showT = now; } } else if (ult && now - showT > 800) { const de = [null, R.mod[0], R.mod[1]][Math.floor(now / 800) % 3]; show = R.quadros.slice(-12).reverse().find((q) => q.quem === de) || ult; if (R.cyc - show.t > 100 * MS) show = null; showT = now; }
+  $('m0').classList.remove('fala'); $('m1').classList.remove('fala'); if (!show) return;
+  const p = speed < 0.05 ? Math.min(1, Math.max(0, (R.cyc - show.t) / (show.fim - show.t))) : Math.min(1, (now - showT) / 500), de = R.mod.indexOf(show.quem), col = css(de < 0 ? '--s1' : '--s2'), sx0 = de < 0 ? xm : X[de]; if (de >= 0) $('m' + de).classList.add('fala');
+  const alvo = []; if (de >= 0 && R.mestre.on) alvo.push([xm, 0]); X.forEach((x, k) => { if (k !== de && R.mod[k].w.cabo && !R.mod[k].apagado) alvo.push([x, H]); });
+  for (const [ax, ay] of alvo) { const a = [[sx0, de < 0 ? 0 : H], [sx0, y], [ax, y], [ax, ay]], L = [0, 1, 2].map((i) => Math.hypot(a[i + 1][0] - a[i][0], a[i + 1][1] - a[i][1])); let r = p * (L[0] + L[1] + L[2]), x = a[0]; g.globalAlpha = 0.45; for (let i = 0; i < 3 && r > 0; i++) { const u = L[i] ? Math.min(1, r / L[i]) : 1; x = [a[i][0] + (a[i + 1][0] - a[i][0]) * u, a[i][1] + (a[i + 1][1] - a[i][1]) * u]; lig(...a[i], ...x, 9, col); r -= L[i]; } g.globalAlpha = 1; g.fillStyle = show.falhou ? css('--bad') : col; g.beginPath(); g.arc(x[0], x[1], 7, 0, 7); g.fill(); }
+  g.font = '600 13.5px system-ui'; const t = (de < 0 ? 'Mestre ' : 'Módulo ' + (de + 1) + ': ') + R.texto(show), w = g.measureText(t).width, tx = Math.max(4, Math.min(xm + 14, W - w - 8)); g.fillStyle = css('--plane'); g.fillRect(tx - 4, 8, w + 8, 20); g.fillStyle = css('--ink'); g.fillText(t, tx, 23);
+}
+const GR = [{ c: ['a', 'b', 'c'], col: ['--s1', '--s2', '--s3'], n: ['A', 'B', 'C'], min: 2, u: ' A', d: 1 }, { c: ['iq', 'id'], col: ['--s1', '--s2'], n: ['Iq', 'Id'], min: 2, u: ' A', d: 1 }, { c: ['rpm'], col: ['--s1'], n: ['velocidade'], min: 100, u: ' rpm', d: 0 }, { c: ['v'], col: ['--s1'], n: ['VBUS'], fixo: [0, 36], u: ' V', d: 1 }];
+const passo = (x) => { const p = 10 ** Math.floor(Math.log10(x)), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+let mx = null;
+function grafico(cv) {
+  const s = tela(cv); if (!s) return; const { g, W, H } = s, G = GR[+cv.dataset.g], h = R.mod[sel].hist, L = 44, P = W - L - 6, t1 = Math.max(R.ms, jan), t0 = t1 - jan, B = h.N - 1, ns = Math.min(h.n, Math.min(h.N, jan * 5 + 2)), i0 = h.n - ns; let lo = 0, hi = 0;
+  if (G.fixo) [lo, hi] = G.fixo; else { for (const c of G.c) { const v = h[c]; for (let i = i0; i < h.n; i++) { const x = v[i & B]; if (x < lo) lo = x; if (x > hi) hi = x; } } if (hi < G.min) hi = G.min; if (lo > -G.min && (G.c.length > 1 || lo < -1)) lo = -G.min; }
+  const st = passo((hi - lo) / 3); if (!G.fixo) { hi = Math.ceil(hi / st) * st; lo = Math.floor(lo / st) * st; } const y = (v) => 6 + (hi - v) / (hi - lo) * (H - 26), x = (t) => L + (t - t0) / jan * P;
+  g.font = '12px system-ui'; g.textAlign = 'right'; g.textBaseline = 'middle'; for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) { g.strokeStyle = css(Math.abs(v) < 1e-9 ? '--axis' : '--grid'); g.lineWidth = 1; g.beginPath(); g.moveTo(L, y(v)); g.lineTo(W - 6, y(v)); g.stroke(); g.fillStyle = css('--ink2'); g.fillText(num(v, st < 1 ? 1 : 0), L - 6, y(v)); }
+  g.textBaseline = 'alphabetic'; g.textAlign = 'center'; const sg = jan > 1000; for (let k = 0; k <= 4; k++) { const t = -jan + k * jan / 4; g.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center'; g.fillText(k === 4 ? 'agora' : sg ? num(t / 1000, 0) + ' s' : num(t, 0) + ' ms', L + P * k / 4, H - 4); }
+  if (G.c[0] === 'v') { g.fillStyle = css('--s2'); let a = null; for (let i = i0; i <= h.n; i++) { const on = i < h.n && h.fr[i & B] > 0; if (on && a == null) a = h.t[i & B]; else if (!on && a != null) { const e = h.t[i - 1 & B]; g.fillRect(Math.max(L, x(a)), H - 26, Math.max(1.5, x(e) - Math.max(L, x(a))), 6); a = null; } } }
+  const px = Math.max(1, Math.floor(ns / P / 2)); G.c.forEach((c, j) => { const v = h[c]; g.strokeStyle = css(G.col[j]); g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); let ini = true; for (let i = i0; i < h.n; i += px) { const t = h.t[i & B]; if (t < t0) continue; let q = v[i & B]; if (px > 1) { for (let z = 1; z < px && i + z < h.n; z++) { const w = v[i + z & B]; if (Math.abs(w) > Math.abs(q)) q = w; } } const X = x(t), Y = y(q); if (ini) { g.moveTo(X, Y); ini = false; } else g.lineTo(X, Y); } g.stroke(); });
+  let tip = cv.nextElementSibling; if (!tip) { tip = el('div', 'tip'); cv.after(tip); } if (mx != null && mx > L && h.n) { const t = t0 + (mx - L) / P * jan; let i = h.n - 1 - Math.round((h.t[h.n - 1 & B] - t) * 5); if (i < i0) i = i0; if (i > h.n - 1) i = h.n - 1; g.strokeStyle = css('--ink2'); g.lineWidth = 1; g.beginPath(); g.moveTo(mx, 4); g.lineTo(mx, H - 20); g.stroke(); tip.style.display = 'block'; tip.textContent = G.c.map((c, j) => G.n[j] + ' ' + num(h[c][i & B], G.d) + G.u).join(', '); tip.style.left = Math.max(0, Math.min(mx + 10, W - tip.offsetWidth - 4)) + 'px'; tip.style.top = cv.offsetTop + 4 + 'px'; } else tip.style.display = 'none';
+}
+const GC = [...document.querySelectorAll('canvas[data-g]')]; for (const c of GC) { c.onpointermove = (e) => { mx = e.offsetX; }; c.onpointerleave = () => { mx = null; }; }
+const poe = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+function draw() {
+  frames++; motor(0); motor(1); fio(); if (frames % 2) for (const c of GC) grafico(c); if (frames % 6) return;
+  R.mod.forEach((m, k) => {
+    const s = $('m' + k), v = R.mestre.visto[k + 1], c = $('c' + k), b = s.querySelectorAll('.num b'), novo = v && R.ms - v.t < 400 && R.mestre.on, a = m.th / PI2 * 360; s.querySelectorAll('.led').forEach((l, i) => l.classList.toggle('on', !m.apagado && !!(m.leds >> i & 1)));
+    [num(m.w_ * 60 / PI2, 0) + ' rpm', num((a % 360 + 360) % 360, 0) + '°', num(m.iq || 0, 1) + ' A', num(m.id || 0, 1) + ' A', num(m.vbus, 1) + ' V', num(Math.max(0, m.iFonte), 1) + ' A', num(m.torque * 1000, 0) + ' mNm', m.freio ? (m.w.resistor ? 'ligado' : 'sem resistor') : 'desligado'].forEach((t, i) => poe(b[i], t.replace(/^-0(,0)? /, '0$1 ')));
+    poe(s.querySelector('.tag'), m.apagado ? 'sem energia' : m.tim.moe ? 'ponte ligada' : 'ponte desligada');
+    const f = novo ? v.falhas : 0; poe(s.querySelector('.av'), f ? 'Falha: ' + FALHAS.filter((x, i) => f >> i & 1).map((x) => x[1]).join('; ') : '');
+    poe(c.querySelector('.sabe'), !R.mestre.on ? 'O mestre está desligado.' : !v ? 'Ainda não respondeu.' : !novo ? 'Não responde.' : 'Resposta: ' + ESTADOS[v.estado] + ', ' + (R.ms - v.tm < 100 ? v.rpm + ' rpm, ' : 'sem velocidade, ') + num(v.iq || 0, 1) + ' A, ' + num(v.vbus || 0, 1) + ' V, ' + v.temp + ' °C.' + (v.bits & 128 ? ' Pico de corrente esgotado.' : '') + (v.estado === 4 ? ' Clique em limpar falha e depois em ligar.' : ''));
+    const li = c.querySelector('.li'), fa = novo && v.estado === 4; poe(li, fa ? 'Limpar falha' : R.ui[k].liga ? 'Desligar' : 'Ligar'); press(li, R.ui[k].liga && !fa);
+  });
+  const e = speed * Math.min(1, ritmo); poe($('escala'), paused ? 'pausado em ' + num(R.ms / 1000, 2) + ' s' : 'Relógio da simulação: ' + num(R.ms / 1000, speed < 0.05 ? 4 : 2) + ' s. ' + (ritmo < 0.95 ? 'Seu computador não acompanha: rodando a ' + num(e * 100, 0) + ' % do tempo real.' : speed === 1 ? 'No ritmo do tempo real.' : ''));
+  if ($('ser').textContent !== ser) { $('ser').textContent = ser.replace(/\r/g, ''); $('ser').scrollTop = 1e9; }
+  if (frames % 60 === 0) $('perf').textContent = 'Instruções executadas: ' + Math.round(R.mod.reduce((a, m) => a + m.instr, 0) / 1e6) + ' milhões. Quadros no cabo: ' + R.total + '. Interrupção de controle mais longa: ' + num(Math.max(...R.mod.map((m) => m.isrMax || 0)) / US, 1) + ' µs de 33,3 µs.' + (R.mod.some((m) => m.avisos.length) ? ' Avisos do modelo: ' + R.mod.flatMap((m) => m.avisos).join('; ') : '');
+}
+boot(); requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+﻿Item;Qtd;Designadores;Valor;Descrição;Fabricante;Código do fabricante;Footprint pretendido
+1;14;C1, C3, C12, C24, C25, C29, C30, C31, C32, C34, C36, C40, C43, C44;100nF 50V;Capacitor 100nF 50V X7R 0603;Yageo;CC0603KRX7R9BB104;C_0603_1608Metric
+2;3;C2, C28, C42;4.7µF 25V;Capacitor 4.7µF 25V X7R 0805;Yageo;CC0805KKX7R8BB475;C_0805_2012Metric
+3;5;C4, C11, C16, C18, C20;100nF 100V;Capacitor 100nF 100V X7R 0805;Yageo;CC0805KRX7R0BB104;C_0805_2012Metric
+4;5;C5, C6, C15, C17, C19;4.7µF 100V;Capacitor 4.7µF 100V X7S 1210;Murata;GCJ32DC72A475KE01L;C_1210_3225Metric
+5;5;C7, C9, C33, C35, C41;1µF 25V;Capacitor 1µF 25V X7R 0603;Yageo;CC0603KRX7R8BB105;C_0603_1608Metric
+6;1;C8;47nF 100V;Capacitor 47nF 100V X7R 0805;Yageo;CC0805KRX7R0BB473;C_0805_2012Metric
+7;1;C10;2.2µF 100V;Capacitor 2.2µF 100V X7R 1210;Murata;GRM32ER72A225KA35L;C_1210_3225Metric
+8;2;C13, C14;22µF 25V;Capacitor 22µF 25V X5R 1206;Samsung Electro-Mechanics;CL31A226KAHNNNE;C_1206_3216Metric
+9;3;C21, C22, C23;100µF 50V;Capacitor híbrido 100 µF 50 V, 28 mΩ, 2 A rms;Nichicon;GYB1H101MCQ1GS;CP_Elec_10x10
+10;2;C26, C27;12pF 50V;Capacitor 12pF 50V C0G 0603;Yageo;CC0603JRNPO9BN120;C_0603_1608Metric
+11;4;C37, C38, C39, C45;1nF 50V;Capacitor 1nF 50V C0G 0603;Yageo;CC0603JRNPO9BN102;C_0603_1608Metric
+12;1;D1;SMCJ30CA;TVS bidirecional 30 V 1500 W, Vc 48,4 V;Vishay;SMCJ30CA-E3/57T;D_SMC
+13;2;D2, D4;BZT52C12;Zener 12 V: limita Vgs de Q1;Diodes Inc.;BZT52C12-7-F;D_SOD-123
+14;2;D3, D8;GREEN;LED verde 0603;Kingbright;APT1608SGC;LED_0603_1608Metric
+15;1;D5;BAT54C;Diodo Schottky duplo: OU entre comparador e MCU;Diodes Inc.;BAT54C-7-F;SOT-23
+16;1;D6;B360;Schottky 60 V 3 A: roda livre do resistor de frenagem;Diodes Inc.;B360-13-F;D_SMC
+17;1;D7;B160;Schottky 60 V 1 A: roda livre do buck;Diodes Inc.;B160-13-F;D_SMA_DO214AC
+18;1;D9;RED;LED vermelho 0603;Kingbright;APT1608SURCK;LED_0603_1608Metric
+19;1;D10;ESD2CANFD36;TVS de 2 linhas 36 V;Texas Instruments;ESD2CANFD36DBZRQ1;SOT-23
+20;1;F1;15A;Fusível SMD NANO2 rápido 15 A 65 V;Littelfuse;0453015.MR;Fuse_Littelfuse-NANO2-451_453
+21;2;J1, J3;12-24V IN / BRAKE RES;Borne de parafuso 2 vias 5,0 mm;Same Sky (CUI);TB002-500-02BE;TerminalBlock_CUI_TB002-500-02_1x02_P5.00mm
+22;2;J2, J4;MOTOR / CAN;Borne de parafuso 3 vias 5,0 mm;Same Sky (CUI);TB002-500-03BE;TerminalBlock_CUI_TB002-500-03_1x03_P5.00mm
+23;1;J5;SWD;Conector 2x5 1,27 mm com guia;Samtec;FTSH-105-01-L-DV-K;PinHeader_2x05_P1.27mm_Vertical_SMD
+24;1;J6;UART;Barra de pinos 1x3 (TX, RX, GND);Samtec;TSW-103-07-G-S;PinHeader_1x03_P2.54mm_Vertical
+25;1;J7;EXT ENC;Barra de pinos 1x6 (3V3, GND, SCK, MISO, MOSI, CS);Samtec;TSW-106-07-G-S;PinHeader_1x06_P2.54mm_Vertical
+26;1;JP1;TERM;Barra de pinos 1x2 para jumper;Samtec;TSW-102-07-G-S;PinHeader_1x02_P2.54mm_Vertical
+27;1;L1;22µH;Indutor 22 µH, Isat 2,3 A;Bourns;SRN6045TA-220M;L_Bourns_SRN6045TA
+28;6;NT1, NT2, NT3, NT4, NT5, NT6;SPA / SNA / SPB / SNB / SPC / SNC;Ligação Kelvin no pad do shunt (sem componente);-;sem componente (pad da placa);NetTie_2_SMD_0.25mm
+29;1;Q1;SQD50P06-15L;MOSFET canal P 60 V 15,5 mΩ, proteção contra inversão;Vishay Siliconix;SQD50P06-15L_GE3;TO-252-2
+30;1;Q2;MMBT5551;Transistor NPN 160 V SOT-23;onsemi;MMBT5551LT1G;SOT-23
+31;7;Q3, Q4, Q5, Q6, Q7, Q8, Q9;CSD18563Q5A;MOSFET canal N 60 V 5,7 mΩ SON 5x6;Texas Instruments;CSD18563Q5A;VSON-8_5x6mm_DQJ
+32;1;R1;10kΩ;Resistor 10kΩ 1% 0805;Yageo;RC0805FR-0710KL;R_0805_2012Metric
+33;1;R2;100kΩ;Resistor 100kΩ 1% 0805;Yageo;RC0805FR-07100KL;R_0805_2012Metric
+34;1;R3;6.8kΩ;Resistor 6.8kΩ 1% 0603;Yageo;RC0603FR-076K8L;R_0603_1608Metric
+35;4;R4, R13, R23, R24;1kΩ;Resistor 1kΩ 1% 0603;Yageo;RC0603FR-071KL;R_0603_1608Metric
+36;1;R5;4.7kΩ;Resistor 4.7kΩ 1% 1206;Yageo;RC1206FR-074K7L;R_1206_3216Metric
+37;1;R6;220kΩ;Resistor 220kΩ 1% 0805;Yageo;RC0805FR-07220KL;R_0805_2012Metric
+38;1;R7;9.09kΩ;Resistor 9.09kΩ 1% 0603;Yageo;RC0603FR-079K09L;R_0603_1608Metric
+39;1;R8;750kΩ;Resistor 750kΩ 1% 0603;Yageo;RC0603FR-07750KL;R_0603_1608Metric
+40;11;R9, R11, R12, R14, R16, R17, R18, R30, R31, R32, R33;10kΩ;Resistor 10kΩ 1% 0603;Yageo;RC0603FR-0710KL;R_0603_1608Metric
+41;1;R10;10Ω;Resistor 10Ω 1% 0805;Yageo;RC0805FR-0710RL;R_0805_2012Metric
+42;1;R15;33kΩ;Resistor 33kΩ 1% 0603;Yageo;RC0603FR-0733KL;R_0603_1608Metric
+43;1;R19;10Ω;Resistor 10Ω 1% 0603;Yageo;RC0603FR-0710RL;R_0603_1608Metric
+44;9;R20, R21, R22, R25, R26, R27, R28, R34, R35;100Ω;Resistor 100Ω 1% 0603;Yageo;RC0603FR-07100RL;R_0603_1608Metric
+45;1;R29;120Ω;Resistor 120Ω 1% 1206;Yageo;RC1206FR-07120RL;R_1206_3216Metric
+46;3;RS1, RS2, RS3;5mΩ;Shunt 5 mΩ 1% 3 W 2512;Vishay Dale;WSLP25125L000FEA;R_2512_6332Metric_Shunt
+47;2;SW1, SW2;RESET / BOOT;Chave tátil SMD;E-Switch;TL3342F160QG;SW_SPST_TL3342
+48;1;TH1;10kΩ NTC;Termistor NTC 10k B3610 0603;Vishay;NTCS0603E3103FMT;R_0603_1608Metric
+49;3;TP1, TP2, TP3;VBUS / +3V3 / GND;Ponto de teste (pad na placa);-;sem componente (pad da placa);TestPoint_Pad_D1.5mm
+50;1;U1;DRV8323RSRGZR;Gate driver trifásico 6-60 V com amplificadores de corrente e buck;Texas Instruments;DRV8323RSRGZR;VQFN-48_7x7mm_P0.5mm_RGZ
+51;1;U2;STM32G431CBT6;MCU Cortex-M4F 170 MHz com FDCAN;STMicroelectronics;STM32G431CBT6;LQFP-48_7x7mm_P0.5mm
+52;1;U3;TLV3012BIDBVR;Comparador com referência 1,242 V, push-pull;Texas Instruments;TLV3012BIDBVR;SOT-23-6
+53;1;U4;UCC27517DBVR;Driver de gate low-side 4 A;Texas Instruments;UCC27517DBVR;SOT-23-5
+54;1;U5;AS5047P-ATSM;Sensor de ângulo magnético 14 bits SPI;ams OSRAM;AS5047P-ATSM;TSSOP-14_4.4x5mm_P0.65mm
+55;1;U6;TCAN3413DR;Transceptor CAN FD 3,3 V;Texas Instruments;TCAN3413DR;SOIC-8_3.9x4.9mm_P1.27mm
+56;1;Y1;16MHz;Cristal 16 MHz, CL 10 pF;Abracon;ABM8G-16.000MHZ-10-D2Y-T;Crystal_SMD_Abracon_ABM8G-4Pin_3.2x2.5mm
