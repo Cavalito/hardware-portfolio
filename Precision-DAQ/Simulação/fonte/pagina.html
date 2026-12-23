@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador da placa de aquisição de precisão</title>
+<style>
+:root{--plane:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--bad:#dc3c3d;--pcb:#17342b;--btn:#efefef}
+@media(prefers-color-scheme:dark){:root{--plane:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--s1:#338ced;--s2:#e76624;--s3:#00a888;--pcb:#12291f;--btn:#2a2a2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 8px}p{margin:0}
+.sub{color:var(--ink2);font-size:14px}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:10px;padding:14px;min-width:0}
+.board{background:var(--pcb);color:#e8f1ec;border-color:transparent}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--axis);border-radius:7px;padding:7px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--ink2)}button.main{background:var(--s1);border-color:var(--s1);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--ink2)}label.f select{color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:7px;padding:7px;width:100%}
+input[type=range]{width:100%;accent-color:var(--s1)}
+#cap{min-height:46px;border-left:3px solid var(--s1);padding:2px 0 2px 12px;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile span{display:block;font-size:13px;color:var(--ink2)}.tile strong{font-size:21px;font-weight:600;white-space:nowrap}
+canvas.ch{width:100%;display:block;touch-action:pan-y}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-bottom:4px}.leg i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);font-size:12.5px;padding:5px 8px;border-radius:6px;white-space:nowrap;display:none;z-index:2;line-height:1.35}
+#log,#conv{height:230px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#log div b{font-weight:400;color:var(--ink2)}.falha,.aviso{color:var(--bad)}
+.two{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.con{display:flex;gap:8px;margin-top:8px}.con input{flex:1;min-width:0;background:var(--plane);border:1px solid var(--axis);border-radius:7px;padding:7px 9px}
+.gl{grid-column:1/-1}.gl>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 28px}.gl h3{font-size:14px;margin:4px 0 6px;color:var(--ink2);font-weight:600}dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:14px}dt{font-weight:600;white-space:nowrap}dd{margin:0;color:var(--ink2)}
+details{grid-column:1/-1;font-size:14px}details ul{margin:8px 0 0;padding-left:20px}summary{cursor:pointer}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td,th{padding:3px 14px 3px 0;text-align:right;font-weight:400}th{color:var(--ink2)}
+@media(max-width:820px){main,.two,.gl>div{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:12px}}
+
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:36px}.seg button+button{border-left:1px solid var(--axis)}
+#fio{width:100%;height:104px;display:block}
+.cmds,.mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.cmd{border:1px solid var(--grid);border-radius:8px;padding:12px;display:grid;gap:10px;align-content:start}.cmd h3{margin:0;font-size:14.5px}
+.cmd .sabe{font-size:13px;color:var(--ink2);min-height:38px}
+.mod{background:var(--pcb);color:#e8f1ec;border-radius:10px;padding:12px;border:2px solid transparent;min-width:0}.mod.fala{border-color:#ff9d5c}
+.mod header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.mod h2{margin:0;font-size:16px}.tag{font-size:13px;color:#c5d8cf;font-weight:400}
+.leds{display:flex;gap:14px;font-size:13px}.led i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#3a4a43;margin-right:5px;vertical-align:-1px}.led.on i{background:var(--c);box-shadow:0 0 9px var(--c)}
+.corpo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center}.mot{width:100%;height:230px;display:block}
+.num{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.num span{display:block;font-size:12.5px;color:#a9c0b5}.num b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.av{min-height:22px;font-size:13.5px;color:#ffb3a8;margin:6px 0}
+.mod .l2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12.5px;color:#c5d8cf}.mod .l2 label{display:grid;gap:3px}
+.mod button,.mod select{background:#24483c;border:1px solid #3b6a5a;color:#fff;border-radius:7px;min-height:36px;padding:4px 6px;font-size:13px;width:100%}
+.mod button[aria-pressed=true]{background:#e8f1ec;color:#17342b}
+#conv div{padding:1px 0}#conv b{font-weight:600}#conv .me{color:var(--s1)}#conv .mo{color:var(--s2)}#conv code{color:var(--ink2);font:inherit}
+.graf{display:grid;gap:12px}.graf h3{font-size:13.5px;margin:0;font-weight:600}.graf .cab{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 14px}
+.two{grid-column:auto}#escala{font-size:13.5px;color:var(--ink2)}
+@media(max-width:820px){.cmds,.mods{grid-template-columns:minmax(0,1fr)}.mot{height:200px}}
+#ser{height:120px;overflow:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin:0;white-space:pre-wrap}
+.esq{width:100%;height:210px;display:block}.corpo{display:block}.sen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;font-size:12.5px;color:#c5d8cf;margin:8px 0}.sen label{display:grid;gap:2px}.sen b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.mod .l2{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr)}
+.lei{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.lei span{display:block;font-size:12.5px;color:var(--ink2)}.lei b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.lei b.ruim{color:var(--bad);font-size:15px}
+.cfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cal{font-size:13.5px}.cal .row{margin-top:8px}.cal select{color:var(--ink);background:var(--card);border:1px solid var(--axis);border-radius:7px;padding:7px}.cal p{color:var(--ink2);margin-top:6px}
+.graf .g4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}.leg i.fina{height:0;border-top:2px dashed var(--s2)}
+@media(max-width:820px){.lei,.cfg,.mod .l2,.graf .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.graf .g4{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><h1>Simulador da placa de aquisição de precisão</h1><p class="sub">Duas placas e um mestre Modbus no mesmo cabo RS-485. Cada placa executa o firmware compilado, com o conversor e os sensores modelados.</p></div>
+ <div class="row"><button class="main" id="demo">Rodar demonstração</button><button id="reset">Recomeçar</button><button id="pause" aria-pressed="false">Pausar</button></div>
+</header>
+<section class="card"><p id="cap" aria-live="polite">Clique em “Rodar demonstração” ou mexa nos sensores.</p></section>
+<div class="row"><span class="seg" id="vel" role="group" aria-label="Velocidade do tempo"><button data-v="1">Tempo real</button><button data-v="0.1">10× mais lento</button><button data-v="0.01">100× mais lento</button></span><span id="escala"></span></div>
+<section class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Mestre</h2><div class="row"><button id="mon" aria-pressed="true">Mestre ligado</button><button id="curto" aria-pressed="false">Cabo em curto</button><button id="ruido" aria-pressed="false">Ruído no cabo</button></div></div><div class="cmds" id="cmds"></div></section>
+<div><canvas id="fio" role="img" aria-label="Cabo RS-485 com a mensagem em curso"></canvas><div class="mods" id="mods"></div></div>
+<section class="card graf"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Medidas recebidas pelo mestre</h2><div class="row"><div class="leg" style="margin:0"><span><i style="background:var(--s1)"></i>medido</span><span><i class="fina"></i>valor real</span></div><span class="seg" id="sel" role="group" aria-label="Placa mostrada"><button data-v="0">Placa 1</button><button data-v="1">Placa 2</button></span><span class="seg" id="jan" role="group" aria-label="Janela de tempo"><button data-v="20">20 s</button><button data-v="120">2 min</button></span></div></div><div class="g4"><div class="wrap"><h3>RTD (°C)</h3><canvas class="ch" data-g="0" style="height:130px"></canvas></div><div class="wrap"><h3>Termopar (°C)</h3><canvas class="ch" data-g="1" style="height:130px"></canvas></div><div class="wrap"><h3>Laço 1 (mA)</h3><canvas class="ch" data-g="2" style="height:130px"></canvas></div><div class="wrap"><h3>Laço 2 (mA)</h3><canvas class="ch" data-g="3" style="height:130px"></canvas></div></div></section>
+<div class="two">
+ <section class="card"><h2>A conversa no cabo</h2><div id="conv"></div></section>
+ <section class="card"><h2>Acontecimentos</h2><div id="log"></div></section>
+</div>
+<section class="card gl"><h2>O que significa cada sigla</h2><div><div><h3>Os sensores</h3><dl><dt>RTD</dt><dd>Resistor de platina: a resistência sobe com a temperatura.</dd><dt>PT100, PT1000</dt><dd>RTD de 100 Ω ou 1000 Ω a 0 °C.</dd><dt>F+, F−</dt><dd>Fios que levam a corrente até o RTD.</dd><dt>S+, S−</dt><dd>Fios que só medem a tensão. Assim o comprimento do cabo não entra na conta.</dd><dt>Termopar</dt><dd>Dois metais unidos na ponta: geram poucos milésimos de volt conforme a temperatura.</dd><dt>Tipos K, J, T, N</dt><dd>Pares de metais diferentes, cada um com a sua tabela.</dd><dt>Junta fria</dt><dd>Ponto em que o termopar chega ao borne. A placa mede a temperatura ali e soma na conta.</dd><dt>4-20 mA</dt><dd>Sinal industrial: 4 mA é o começo da escala e 20 mA é o fim.</dd><dt>NE 43</dt><dd>Recomendação que diz quais correntes indicam defeito no transmissor.</dd></dl></div><div><h3>A placa</h3><dl><dt>ADC</dt><dd>Conversor que transforma tensão em número.</dd><dt>Sigma-delta</dt><dd>Tipo de ADC lento e muito preciso, que faz a média de muitas amostras.</dd><dt>ADS124S08</dt><dd>ADC de 24 bits com 12 entradas, amplificador e fontes de corrente.</dd><dt>Isolação</dt><dd>A parte dos sensores não tem ligação elétrica com a parte da rede.</dd><dt>ISOW7741</dt><dd>Chip que passa os sinais e a alimentação pela isolação.</dd><dt>STM32</dt><dd>Microcontrolador que executa o firmware.</dd><dt>SPI</dt><dd>Ligação entre o microcontrolador e o ADC.</dd><dt>Varredura</dt><dd>Uma volta completa por todos os canais.</dd><dt>PWR, COM, FLT</dt><dd>LED verde: há energia. Amarelo: pisca a cada pedido respondido. Vermelho: há defeito; piscando, o ADC não responde.</dd></dl></div><div><h3>A rede</h3><dl><dt>RS-485</dt><dd>Par de fios que liga muitos aparelhos, um falando de cada vez.</dd><dt>Modbus RTU</dt><dd>Linguagem usada no cabo: o mestre pergunta e a placa responde.</dd><dt>Mestre</dt><dd>Quem pergunta. Numa fábrica seria o CLP.</dd><dt>CLP</dt><dd>Controlador lógico programável, o computador que comanda a máquina.</dd><dt>Endereço</dt><dd>Número de cada placa no cabo.</dd><dt>CRC</dt><dd>Conta feita sobre a mensagem. Se não bater, a mensagem é jogada fora.</dd><dt>bit/s</dt><dd>Bits por segundo.</dd><dt>Watchdog</dt><dd>Vigia que reinicia o microcontrolador se o programa parar.</dd><dt>mA, µA, mV</dt><dd>Milésimo de ampere, milionésimo de ampere e milésimo de volt.</dd></dl></div></div></section>
+<details><summary>O que é real e o que é aproximado nesta simulação</summary><ul>
+<li><b>Real:</b> o binário do firmware, igual nas duas placas, executado instrução por instrução. Contas, diagnóstico, LEDs, gravação e mensagens saem dele.</li>
+<li><b>Aproximado no microcontrolador:</b> a duração de cada instrução é estimada. Os periféricos seguem o manual, sem os detalhes finos.</li>
+<li><b>Aproximado no conversor:</b> registradores, tempos, verificação e avisos do ADS124S08 seguem o datasheet. O filtro digital é uma média simples e o ruído é sorteado com o valor do datasheet.</li>
+<li><b>Aproximado nos sensores:</b> cada placa tem erros fixos nas peças, dentro da tolerância. Não há aquecimento, interferência no cabo do sensor nem diferença entre o borne e o sensor de junta fria além de um valor fixo.</li>
+<li><b>O mestre não faz parte do projeto.</b> É um programa desta página.</li></ul><p class="sub" id="perf" style="margin-top:8px"></p></details>
+</main>
+<script>/*NUCLEO*/</script>
+<script>/*PLACA*/</script>
+<script>/*REDE*/</script>
+<script>/*CENARIOS*/</script>
+<script>
+'use strict';
+const BIN = Uint8Array.from(atob('/*BIN*/'), (c) => c.charCodeAt(0));
+/*TELA*/
+</script>
+</body>
+</html>
