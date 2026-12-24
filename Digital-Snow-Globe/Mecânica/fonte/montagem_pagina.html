@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montagem do globo de neve</title>
+<style>
+:root{--bg:#0f1c30;--card:#1b2c46;--ink:#eef3fa;--ink2:#a3b3c9;--line:#3a4d6b;--ac:#f2c14e;--acbg:#f2c14e;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;min-height:560px}
+header{padding:14px 18px 0;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;align-items:center}
+h1{font-size:20px;margin:0}
+.op{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:6px 13px;cursor:pointer}
+button:hover{border-color:var(--ink2)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.main{background:var(--acbg);border-color:var(--acbg);color:#201800;font-weight:600;min-width:104px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.cor{width:30px;min-height:30px;height:30px;border-radius:50%;padding:0;border:2px solid var(--line)}.cor[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+#v{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+footer{padding:0 18px 16px}
+.passo{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;min-height:54px;max-width:760px}
+.passo b{font-size:17px}.passo span{color:var(--ac);font-weight:600;white-space:nowrap}.passo p{grid-column:2;margin:0;color:var(--ink2)}
+.barra{display:flex;gap:8px;align-items:center;margin-top:8px}input[type=range]{flex:1;min-width:80px;accent-color:var(--ac);height:30px}
+@media(max-width:640px){header,footer{padding-left:12px;padding-right:12px}.passo{min-height:84px}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<header><h1>Montagem do globo de neve</h1>
+<div class="op"><span id="cores" class="op" role="group" aria-label="Cor da caixa"></span><button id="rx" aria-pressed="false">Raio X</button><button id="ex" aria-pressed="false">Vista explodida</button><button id="gi" aria-pressed="false">Girar</button></div></header>
+<div id="v"><canvas id="c" aria-label="Modelo 3D do globo. Arraste para girar, use a roda para aproximar."></canvas></div>
+<footer><div class="passo" aria-live="polite"><span id="num"></span><b id="tit"></b><p id="txt"></p></div>
+<div class="barra"><button id="ant" aria-label="Passo anterior">◀</button><button class="main" id="play">Montar</button><button id="pro" aria-label="Próximo passo">▶</button><input type="range" id="t" min="0" max="1000" value="0" aria-label="Andamento da montagem"></div></footer>
+<script>
+'use strict';
+const D = /*DADOS*/null;
+const $ = (i) => document.getElementById(i), un = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+/* Passos: grupo -> deslocamento inicial. cam = [giro, inclinação, distância, alturaDoFoco] */
+const PASSOS = [
+  { n: 'Alto-falante no fundo', d: 'O fundo é o chassi: tudo se prende nele. O alto-falante fica virado para a grade de baixo, e os pés deixam 3 mm para o som sair.', m: { falante: [0, 0, 46] }, cam: [-0.5, 0.8, 215, -26] },
+  { n: 'Bateria e sua tampa', d: 'A célula fica solta no berço, com 1,8 mm de altura para inchar sem ser apertada. A tampa de correr a separa da placa.', m: { celula: [0, 0, 44], tampabat: [0, -58, 0] }, cam: [-0.45, 0.85, 215, -26] },
+  { n: 'Placa', d: 'Dois parafusos M2,5 x 8 prendem a placa nas colunas. O termistor passa pela janela da tampa e encosta na célula.', m: { placa: [0, -34, 26], m25: [0, -70, 26] }, cam: [-0.5, 0.42, 235, -8] },
+  { n: 'Corpo com o botão', d: 'O corpo desce por cima da placa. A haste do botão já vai dentro dele e alcança a tecla no verso.', m: { corpo: [0, 0, 78], inserto: [0, 0, 78] }, cam: [-0.4, 0.42, 270, 4] },
+  { n: 'Cavalo e raio', d: 'As duas peças entram no rebaixo de 1 mm do medalhão, com uma gota de cola.', m: { cavalo: [0, -36, 0], raio: [-6, -52, 0] }, cam: [-0.22, 0.3, 225, -12] },
+  { n: 'Quatro parafusos M3 x 8', d: 'Entram por baixo, com a cabeça embutida nos pés, e fecham nos insertos de latão do corpo.', m: { m3: [0, 0, -40] }, cam: [-0.4, -0.35, 260, -20] },
+  { n: 'Cúpula', d: 'Desce com as três garras nas aberturas do colar e gira 30 graus até o batente. Para abrir, gire de volta.', m: { cupula: [0, 0, 72] }, cam: [-0.3, 0.26, 290, 6] },
+  { n: 'Pronto para sacudir', d: 'O cabo USB-C entra por trás para carregar. Dentro da cúpula, a neve de luz se acumula embaixo.', m: { cabo: [0, 46, 0] }, cam: [-0.3, 0.2, 235, 0] }
+];
+const N = PASSOS.length, EXPL = { chassi: [0, 0, -34], m3: [0, 0, -52], falante: [0, 0, -18], celula: [0, 0, -16], tampabat: [0, 0, -4], placa: [0, 0, 18], m25: [0, -22, 18], corpo: [0, 0, 90], inserto: [0, 0, 80], cavalo: [0, -18, 90], raio: [0, -18, 90], cupula: [0, 0, 112], cabo: [0, 40, 18] };
+const CORES = { Vinho: [.30, .018, .03], Verde: [.02, .16, .08], Branca: [.80, .80, .78], Grafite: [.052, .060, .072] };
+const MAT = { chassi: [.045, .05, .06, .3], cupula: [.80, .90, 1, .95], celula: [.50, .55, .62, .7], cavalo: [.86, .82, .74, .3], neve: [.55, .75, 1, .4], cabo: [.75, .76, .78, .3], azulborne: [.03, .17, .42, .35], motor: [.045, .05, .06, .55], peca: [.30, .32, .35, .4], norte: [.70, .06, .05, .5], sul: [.08, .18, .55, .5], branco: [.72, .72, .70, .3], zinco: [.55, .57, .58, .8], amarelofio: [.70, .50, .03, .35], azulfio: [.04, .14, .45, .35], verdefio: [.05, .33, .10, .35], tampinha: [.55, .035, .035, .35], luza: [.74, .70, .56, .6],  raio: [1, .54, .01, .4], pcb: [.02, .16, .07, .45], metal: [.62, .64, .67, .9], aco: [.42, .44, .47, .9], ouro: [.80, .56, .20, .8], preto: [.022, .022, .025, .4], pretofio: [.02, .02, .022, .3], azul: [.03, .20, .48, .4], azulpcb: [.02, .07, .22, .4], vidro: [.006, .008, .012, 1], cinza: [.20, .20, .21, .3], bege: [.46, .33, .20, .2], led: [.16, .17, .11, .4], ledv: [.8, .45, .42, .4], luzv: [.62, .72, .66, .6], luzr: [.74, .62, .60, .6], vermelho: [.62, .03, .03, .35], botao: [.055, .06, .07, .5] };
+let cor = 'Vinho', prog = 0, tocando = false, explode = 0, alvoEx = 0, giro = false, rx = false, sujo = true, livre = false;
+let cam = [...PASSOS[0].cam];
+/* ---- matrizes ---- */
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
+const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+const olhar = (e, c, up) => { const z = nz(sub(e, c)), x = nz(cr(up, z)), y = cr(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]); };
+const persp = (f, a, n, z) => { const t = 1 / Math.tan(f / 2); return new Float32Array([t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]); };
+const orto = (s, n, z) => new Float32Array([1 / s, 0, 0, 0, 0, 1 / s, 0, 0, 0, 0, -2 / (z - n), 0, 0, 0, -(z + n) / (z - n), 1]);
+/* ---- WebGL ---- */
+const cv = $('c'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+if (!gl) { $('v').textContent = 'Este navegador não oferece WebGL 2, necessário para o modelo 3D.'; throw new Error('sem WebGL 2'); }
+const prog3 = (vs, fs) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.linkProgram(p); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
+const S = prog3('in vec3 p; uniform mat4 L; uniform vec3 o; void main(){gl_Position=L*vec4(p*.01+o,1.);}', 'void main(){}');
+const M = prog3(`in vec3 p; in vec3 n; uniform mat4 V, L; uniform vec3 o; out vec3 w, q, N; out vec4 s;
+void main(){ q=p*.01; w=q+o; N=n; s=L*vec4(w+n*.25,1.); gl_Position=V*vec4(w,1.); }`,
+`in vec3 w, q, N; in vec4 s; uniform vec3 e, l; uniform vec4 c; uniform float a, liga; uniform int tipo; uniform highp sampler2DShadow sh; uniform sampler2D tp; out vec4 f;
+float luz(){ vec3 k=s.xyz/s.w*.5+.5; if(k.x<0.||k.x>1.||k.y<0.||k.y>1.||k.z>1.) return 1.; float r=0.; for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++) r+=texture(sh,vec3(k.xy+vec2(i,j)*.0007,k.z-.0012)); return r/9.; }
+void main(){
+ if(tipo==3){ float d=length((w.xy-vec2(0.,0.))/vec2(110.,110.)); float k=(1.-luz())*.34*(1.-smoothstep(.9,1.9,d)); f=vec4(0.,0.,0.,k); return; }
+ vec3 n=normalize(N), v=normalize(e-w), b=c.rgb, em=vec3(0.); float g=c.a;
+ if(tipo==1 && abs(n.y)>.9){ float x=(n.y<0.?q.x:-q.x)/58.+.5; b=pow(texture(tp,vec2(x*.5+(n.y<0.?0.:.5),.5-q.z/58.)).rgb,vec3(2.2)); g=.35; }
+ if(tipo==6) em=vec3(1.,.62,.04)*liga*1.2;
+ if(tipo==4) em=vec3(.1,1.,.25)*liga*1.2; if(tipo==5) em=vec3(.80,.93,1.)*liga*6.;
+ vec3 h=normalize(l+v); float d=max(dot(n,l),0.)*luz(), fr=pow(1.-max(dot(n,v),0.),5.);
+ float ex=mix(12.,90.,g); vec3 F=mix(vec3(.04),b,step(.75,g)*step(c.a,.95));
+ vec3 am=mix(vec3(.20,.195,.19),vec3(.38,.40,.44),n.z*.5+.5);
+ vec3 r=reflect(-v,n); float ceu=smoothstep(-.2,.9,r.z);
+ vec3 k=b*(am+d*vec3(.98,.94,.88)+max(dot(n,normalize(vec3(-.7,-.5,.2))),0.)*.28)*mix(1.,.55,step(.75,g)*step(c.a,.95));
+ k+=(F+fr*.25)*(pow(max(dot(n,h),0.),ex)*d*ex*.045+ceu*.32*g)+em;
+ k=k/(1.+k*.12); f=vec4(pow(k,vec3(1./2.2)),1.)*a; if(a<1.) { float bo=pow(1.-max(dot(n,v),0.),3.)*.55; f+=vec4(vec3(.8,.9,1.)*bo,bo*.6); }
+}`);
+const buf = (d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
+const partes = D.partes.map((s) => { const va = gl.createVertexArray(); gl.bindVertexArray(va); buf(un(s.p)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 6, 0); buf(un(s.v)); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 3, 0); return { va, n: s.n, g: s.g, m: s.m }; });
+const chao = (() => { const va = gl.createVertexArray(); gl.bindVertexArray(va); const k = 16000; buf(new Int16Array([-k, -k, 0, k, -k, 0, k, k, 0, -k, -k, 0, k, k, 0, -k, k, 0])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 6, 0); gl.vertexAttrib3f(1, 0, 0, 0); return va; })();
+const tex = (u, set, f) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); set(); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); return t; };
+const SM = 2048, sombra = tex(0, () => { gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }, gl.LINEAR);
+const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, sombra, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+tex(1, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([10, 100, 50, 255])), gl.LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
+const im = new Image(); im.onload = () => { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); sujo = true; }; im.src = 'data:image/jpeg;base64,' + D.pcb;
+/* ---- estado da montagem ---- */
+const suave = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+function posicao(g) {
+  const o = [0, 0, 0]; let vis = true;
+  for (let i = 0; i < N; i++) { const m = PASSOS[i].m[g]; if (!m) continue; const k = 1 - suave((prog - i) / 0.85); for (let j = 0; j < 3; j++) o[j] += m[j] * k; }
+  const ini = PASSOS.findIndex((s) => s.m[g]); if (ini >= 0 && prog < ini) vis = false;
+  
+  if (g === 'chassi') vis = true;
+  const E = EXPL[g] || [0, 0, 0]; for (let j = 0; j < 3; j++) o[j] = o[j] * (1 - explode) + E[j] * explode;
+  return { o, vis: vis || explode > 0.02 };
+}
+const Z0 = D.k.zb;
+function desenhar() {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const L = nz([-0.5, -0.6, 0.9]), foco = [0, 0, cam[3] + explode * 8];
+  const LM = mul(orto(190, 10, 620), olhar([L[0] * 300, L[1] * 300, L[2] * 300], [0, 0, 0], [0, 1, 0]));
+  const list = partes.map((p) => ({ p, ...posicao(p.g) })).filter((q) => q.vis), piso = Z0 - 0.02;
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, SM, SM); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(S.p); gl.uniformMatrix4fv(S.u.L, false, LM);
+  for (const q of list) { if (q.p.m === 'cupula' || (rx && q.p.g === 'corpo')) continue; gl.uniform3fv(S.u.o, q.o); gl.bindVertexArray(q.p.va); gl.drawArrays(gl.TRIANGLES, 0, q.p.n); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const asp = W / H, dist = (cam[2] + explode * 110) * Math.max(1, 1.25 / asp), ci = Math.cos(cam[1]), olho = [foco[0] + dist * Math.sin(cam[0]) * ci, foco[1] - dist * Math.cos(cam[0]) * ci, foco[2] + dist * Math.sin(cam[1])];
+  const V = mul(persp(0.62, asp, 10, 1200), olhar(olho, foco, [0, 0, 1]));
+  gl.useProgram(M.p); const u = M.u; gl.uniformMatrix4fv(u.V, false, V); gl.uniformMatrix4fv(u.L, false, LM); gl.uniform3fv(u.e, olho); gl.uniform3fv(u.l, L); gl.uniform1i(u.sh, 0); gl.uniform1i(u.tp, 1); gl.uniform1f(u.liga, suave((prog - N + 0.15) / 0.12) * (1 - explode));
+  const um = (q, a) => { const c = q.p.m === 'caixa' ? [...CORES[cor], .3] : MAT[q.p.m]; gl.uniform4fv(u.c, c); gl.uniform1f(u.a, a); gl.uniform3fv(u.o, q.o); gl.uniform1i(u.tipo, { pcb: 1, neve: 5 }[q.p.m] || 0); gl.bindVertexArray(q.p.va); gl.drawArrays(gl.TRIANGLES, 0, q.p.n); };
+  const vaz = (q) => q.p.m === 'cupula' || (rx && q.p.m === 'caixa' && q.p.g === 'corpo');
+  for (const q of list) if (!vaz(q)) um(q, 1);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  if (olho[2] > piso && explode < .02) { gl.depthMask(false); gl.uniform1i(u.tipo, 3); gl.uniform3fv(u.o, [0, 0, piso]); gl.bindVertexArray(chao); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.depthMask(true); }
+  for (const q of list) if (vaz(q)) { gl.colorMask(false, false, false, false); um(q, .16); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); um(q, q.p.m === 'cupula' ? .14 : .22); gl.depthFunc(gl.LESS); }
+}
+/* ---- interface ---- */
+let velho = -1;
+function legenda() {
+  const i = Math.min(N - 1, Math.floor(prog + 1e-6)), fim = prog >= N - 0.001, k = explode > .5 || alvoEx ? 99 : fim ? 98 : i; $('t').value = prog / N * 1000;
+  $('play').textContent = tocando ? 'Pausar' : fim ? 'Repetir' : prog > 0 ? 'Continuar' : 'Montar'; if (k === velho) return; velho = k;
+  if (k === 99) { $('num').textContent = 'Peças'; $('tit').textContent = 'Vista explodida'; $('txt').textContent = 'De cima para baixo: cúpula, corpo com emblema e botão, placa, bateria com tampa, alto-falante e chassi.'; return; }
+  $('num').textContent = (i + 1) + ' de ' + N; $('tit').textContent = PASSOS[i].n; $('txt').textContent = PASSOS[i].d;
+}
+function ir(p) { prog = Math.max(0, Math.min(N, p)); if (alvoEx) { alvoEx = 0; $('ex').setAttribute('aria-pressed', false); } sujo = true; }
+$('play').onclick = () => { if (prog >= N - 0.001) ir(0); else ir(prog); tocando = !tocando; livre = false; sujo = true; };
+$('ant').onclick = () => { tocando = false; livre = false; ir(Math.ceil(prog - 1e-6) - 1); };
+$('pro').onclick = () => { tocando = false; livre = false; ir(Math.floor(prog + 1e-6) + 1); };
+$('t').oninput = (e) => { tocando = false; livre = false; ir(e.target.value / 1000 * N); };
+const liga = (id, f) => { $(id).onclick = () => { const v = f(); $(id).setAttribute('aria-pressed', v); sujo = true; }; };
+liga('rx', () => rx = !rx); liga('gi', () => giro = !giro); liga('ex', () => { tocando = false; livre = true; alvoEx = alvoEx ? 0 : 1; if (alvoEx) { prog = N; cam = [-.5, .25, 325, 30]; } return !!alvoEx; });
+for (const k in CORES) { const b = document.createElement('button'); b.className = 'cor'; b.title = k; b.setAttribute('aria-label', 'Caixa ' + k.toLowerCase()); b.style.background = 'rgb(' + CORES[k].map((v) => Math.round(255 * Math.min(1, v * 1.15) ** (1 / 2.2))) + ')'; b.setAttribute('aria-pressed', k === cor); b.onclick = () => { cor = k; for (const x of $('cores').children) x.setAttribute('aria-pressed', x === b); sujo = true; }; $('cores').append(b); }
+const dedos = new Map(); let abre = 0;
+cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); abre = 0; };
+cv.onpointermove = (e) => { const a = dedos.get(e.pointerId); if (!a) return; livre = true; sujo = true; if (dedos.size === 1) { cam[0] -= (e.clientX - a[0]) * .008; cam[1] = Math.max(-1.45, Math.min(1.5, cam[1] + (e.clientY - a[1]) * .008)); } dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (abre) zoom(abre / d); abre = d; } };
+cv.onpointerup = cv.onpointercancel = (e) => { dedos.delete(e.pointerId); abre = 0; };
+const zoom = (f) => { cam[2] = Math.max(70, Math.min(620, cam[2] * f)); livre = true; sujo = true; };
+cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(Math.sign(e.deltaY) * .09)); }, { passive: false });
+new ResizeObserver(() => { sujo = true; }).observe(cv);
+function passo(dt) {
+  if (tocando) { prog = Math.min(N, prog + dt / 2.9); if (prog >= N) tocando = false; sujo = true; }
+  if (Math.abs(alvoEx - explode) > .001) { explode += (alvoEx - explode) * Math.min(1, dt * 5); sujo = true; } else explode = alvoEx;
+  if (giro) { cam[0] += dt * .45; sujo = true; }
+  if (!livre) { const A = PASSOS[Math.min(N - 1, Math.floor(prog + 1e-6))].cam, k = Math.min(1, dt * 3); for (let j = giro ? 1 : 0; j < 4; j++) { let d = A[j] - cam[j]; if (j === 0) d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > .0005) { cam[j] += d * k; sujo = true; } } }
+  if (sujo) { sujo = false; desenhar(); legenda(); }
+}
+let ult = 0; requestAnimationFrame(function q(t) { passo(Math.min(.05, (t - ult) / 1000)); ult = t; requestAnimationFrame(q); });
+</script>
+</body>
+</html>

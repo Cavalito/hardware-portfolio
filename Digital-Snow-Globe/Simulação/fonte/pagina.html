@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globo de neve digital</title>
+<style>
+:root{--plane:#0a1424;--card:#121f33;--ink:#eef3fa;--ink2:#a3b3c9;--grid:#24344d;--axis:#3a4d6b;--ac:#f2c14e;--good:#5fd38d;--bad:#ff8f86;--btn:#1b2c46;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:14px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+header,.todo{grid-column:1/-1}h1{font-size:25px;margin:0;line-height:1.2}h2{font-size:16px;margin:0 0 10px}p{margin:0}.sub{color:var(--ink2);margin-top:3px}
+.card{background:var(--card);border:1px solid var(--grid);border-radius:12px;padding:14px;min-width:0}
+.cena{padding:0;align-self:start;overflow:hidden;display:flex;flex-direction:column}
+.palco{position:relative}#globo{display:block;width:100%;height:min(72vh,640px);min-height:380px;touch-action:none;cursor:grab;outline-offset:-3px}#globo:active{cursor:grabbing}
+#cap{position:absolute;left:0;right:0;top:12px;text-align:center;padding:0 18px;font-size:16px;pointer-events:none;text-shadow:0 1px 8px #0a1424}
+.acoes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px;border-top:1px solid var(--grid)}
+button,select,input{font:inherit;color:inherit}button{background:var(--btn);border:1px solid var(--axis);border-radius:9px;padding:8px 10px;cursor:pointer;min-height:46px}
+button:hover{border-color:var(--ink2)}button.main{background:var(--ac);border-color:var(--ac);color:#231a00;font-weight:600}button[aria-pressed=true]{background:var(--ink);color:var(--plane);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.col{display:grid;gap:14px;align-content:start;min-width:0}
+.bat{display:flex;align-items:center;gap:14px}.pilha{width:74px;height:36px;border:2px solid var(--ink2);border-radius:7px;padding:3px;position:relative;flex:none}.pilha:after{content:"";position:absolute;right:-7px;top:9px;width:4px;height:14px;background:var(--ink2);border-radius:0 3px 3px 0}.pilha i{display:block;height:100%;border-radius:3px;background:var(--good);width:50%}
+.num{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}.bat .num{font-size:28px;line-height:1}.bat small{color:var(--ink2);font-size:14px;display:block;margin-top:4px}
+.med{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.med span{display:block;color:var(--ink2);font-size:14px}.med .num{font-size:20px}
+#graf{width:100%;height:78px;display:block;margin-top:12px}.rot{display:flex;justify-content:space-between;color:var(--ink2);font-size:13px}
+label.f{display:grid;gap:5px;color:var(--ink2);font-size:14px}label.f+label.f{margin-top:12px}select{color:var(--ink);background:var(--btn);border:1px solid var(--axis);border-radius:9px;padding:9px;width:100%;min-height:44px}input[type=range]{width:100%;accent-color:var(--ac);height:30px;margin:0}
+label b{color:var(--ink);font-weight:600}.lin{display:flex;justify-content:space-between}
+details>summary{cursor:pointer;font-weight:600}#log{height:150px;overflow:auto;font:13px/1.5 ui-monospace,Consolas,monospace;margin-top:10px}#log b{font-weight:400;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}td{padding:6px 10px 6px 0;border-top:1px solid var(--grid);vertical-align:top;overflow-wrap:anywhere}td:first-child{width:26px}td:nth-child(2){width:34%}.ok{color:var(--good)}.ruim{color:var(--bad)}
+dl{margin:10px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:15px}dt{font-weight:600}dd{margin:0;color:var(--ink2)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:14px 10px 30px}#globo{height:62vh;min-height:360px}.acoes{grid-template-columns:repeat(2,minmax(0,1fr))}td:nth-child(2){width:38%}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Globo de neve digital</h1><p class="sub">Arraste o globo para inclinar e sacudir. Quem move a neve é o firmware compilado da placa.</p></header>
+<section class="card cena">
+ <div class="palco"><canvas id="globo" tabindex="0" role="application" aria-label="Globo de neve. Arraste para inclinar ou sacudir. No teclado, setas inclinam e espaço sacode."></canvas><p id="cap" aria-live="polite"></p></div>
+ <div class="acoes"><button class="main" id="sac">Sacudir</button><button id="mus" aria-pressed="false">Música</button><button id="usb" aria-pressed="false">Ligar USB</button><button id="off">Desligar</button></div>
+</section>
+<div class="col">
+ <section class="card"><h2>Bateria</h2>
+  <div class="bat"><div class="pilha"><i id="niv"></i></div><div><span class="num" id="pct"></span><small id="est"></small></div></div>
+  <div class="med"><div><span>Consumo da placa</span><span class="num" id="ima"></span></div><div><span>Só os LEDs</span><span class="num" id="ile"></span></div><div><span>Dura neste ritmo</span><span class="num" id="aut"></span></div><div><span>Tensão da célula</span><span class="num" id="vba"></span></div></div>
+  <canvas id="graf" role="img" aria-label="Consumo da placa nos últimos 30 segundos"></canvas><div class="rot"><span>30 s atrás</span><span>consumo, 0 a 100 mA</span><span>agora</span></div>
+ </section>
+ <section class="card"><h2>Experimente</h2>
+  <label class="f"><span class="lin"><span>Inclinação</span><b id="angv"></b></span><input type="range" id="ang" min="-180" max="180" value="0" step="1"></label>
+  <label class="f"><span class="lin"><span>Temperatura da célula</span><b id="tmpv"></b></span><input type="range" id="tmp" min="-5" max="60" value="25" step="1"></label>
+  <label class="f"><span class="lin"><span>Tensão do carregador USB</span><b id="vusv"></b></span><input type="range" id="vus" min="4" max="12" value="5" step="0.1"></label>
+  <label class="f">Passagem do tempo na bateria<select id="tem"><option value="1">Normal</option><option value="600">1 segundo vale 10 minutos</option></select></label>
+  <label class="f">Provocar um defeito<select id="def"><option value="">Nenhum</option><option value="sensor">Sensor de movimento não responde</option><option value="matriz">Driver dos LEDs não responde</option><option value="ntc">Termistor solto</option><option value="sda">Barramento I2C preso</option><option value="trava">Programa travado</option></select></label>
+ </section>
+</div>
+<section class="card todo"><details id="dt"><summary>Cenários automáticos</summary>
+ <p class="sub">Cada cenário liga uma placa nova, mexe nela e confere o resultado. O conjunto simula mais de meia hora de uso.</p>
+ <div class="row"><button id="cen">Rodar cenários</button><span id="cenr" aria-live="polite"></span></div><table><tbody id="cent"></tbody></table></details></section>
+<section class="card todo"><details><summary>O que aconteceu na placa</summary><div id="log"></div></details></section>
+<section class="card todo"><details><summary>Siglas</summary><dl>
+<dt>LED</dt><dd>diodo que emite luz. São 137 brancos, um por ponto da neve.</dd><dt>USB-C</dt><dd>conector que alimenta a placa e carrega a bateria.</dd><dt>I2C</dt><dd>barramento de dois fios entre o microcontrolador, o sensor e o driver dos LEDs.</dd>
+<dt>Driver</dt><dd>circuito que controla a corrente de cada LED.</dd><dt>NTC</dt><dd>termistor: resistor que muda com a temperatura e vigia a célula.</dd><dt>mA</dt><dd>miliampère, medida de corrente. A célula tem 500 mAh: 50 mA por 10 horas.</dd>
+<dt>Watchdog</dt><dd>temporizador que reinicia a placa se o programa travar.</dd><dt>LiPo</dt><dd>bateria de lítio-polímero, aqui com circuito de proteção.</dd></dl>
+<p class="sub" style="margin-top:12px">Tudo aqui é simulação: a placa ainda não foi fabricada nem medida em bancada.</p></details></section>
+</main>
+<script>
+const BIN = Uint8Array.from(atob('/*BIN*/'), (c) => c.charCodeAt(0));
+const FOTO = 'data:image/jpeg;base64,/*FOTO*/';
+/*NUCLEO*/
+/*PLACA*/
+/*CENARIOS*/
+/*TELA*/
+</script>
+</body>
+</html>
