@@ -16,5 +16,6 @@ Links para os documentos dos fabricantes usados no projeto. Os PDFs não são re
 | USBLC6-2SC6 | D1 | [ST USBLC6-2](https://www.st.com/resource/en/datasheet/usblc6-2.pdf) |
 | TYPE-C-31-M-12 | J1 | [TYPE-C-31-M-12 (LCSC)](https://www.lcsc.com/product-detail/C165948.html) |
 | TL3342 | SW1, SW2 | [E-Switch TL3342](https://sten-eswitch-13110800-production.s3.amazonaws.com/system/asset/product_line/data_sheet/165/TL3342.pdf) |
+| SM04B-SRSS-TB | J8 | [JST SH](https://www.jst-mfg.com/product/pdf/eng/eSH.pdf) |
 
-Sem link: SM712 (D8), SS34 (D3 e D7), B5819WS (D2), U.FL-R-SMT-1 (J4) e os conectores JST (J2 e J8). Confira esses com o fabricante escolhido antes de comprar.
+Sem link: SM712 (D8), SS34 (D3 e D7), B5819WS (D2), U.FL-R-SMT-1 (J4) e o conector JST da bateria (J2). Confira esses com o fabricante escolhido antes de comprar.

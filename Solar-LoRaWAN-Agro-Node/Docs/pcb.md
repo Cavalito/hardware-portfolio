@@ -20,7 +20,7 @@ Os sinais em L3 são RS485_TX, RS485_DE e um trecho de I2C_SCL. O polígono de +
 
 ## Layout
 
-- Bornes na borda inferior, USB-C e bateria à esquerda, Qwiic e antena à direita.
+- Bornes na borda inferior, USB-C e bateria à esquerda, Qwiic e antena à direita. A boca do Qwiic (J8) fica voltada para a borda, com a posição conferida no desenho da JST.
 - Antena do ESP32-C3 na borda superior, sem cobre em nenhuma camada sob ela.
 - RAK3172 girado para deixar o pino de RF junto de C14, R18, C15 e do conector U.FL.
 - MT3608, L1, D7 e C18 juntos, sobre o plano de GND.
@@ -55,7 +55,7 @@ A largura de RF parte de uma estimativa de 50 Ω em microstrip, com 0,21 mm até
 ## Antes de fabricar
 
 - Confirmar o empilhamento e a ponte de máscara de 0,09 mm com o fabricante.
-- Conferir com as peças na mão os footprints de U4, D8, J2, J4, J8 e dos bornes.
+- Conferir com as peças na mão os footprints de U4, D8, J2, J4 e dos bornes.
 - Conferir se o fundo do RAK3172 tem máscara: há GND sob o módulo.
 - Ajustar a abertura de máscara dos três fiduciais da face inferior para 2 mm.
 

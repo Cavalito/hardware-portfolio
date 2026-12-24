@@ -8,6 +8,7 @@ def monta():
     cp = {'suporte_bateria': sup, 'celula': cel, 'fita': fita, 'sma': met, 'antena': haste, 'vedacao': vedacao(), 'membrana': membrana()}
     for k, (x, _) in enumerate(PRENSA): cp[f'prensa_{k}'], cp[f'porca_{k}'] = prensa(x)
     for k, p in enumerate(pinos()): cp[f'pino_{k}'] = p
+    cp['plugue_qwiic'] = bloco(49.5, 51.5, 19.6, 24.4, .4, 2.6) + bloco(51.5, 52.5, 20, 24, .4, 12)   # plugue e fios dobrados para cima
     for k, (x, y) in enumerate(FUROS): cp[f'parafuso_{k}'] = cil(x, y, 2.75, 0, 3)
     return cx | cp, {k: v[0] for k, v in pecas().items()} | {'placa': placa()}
 

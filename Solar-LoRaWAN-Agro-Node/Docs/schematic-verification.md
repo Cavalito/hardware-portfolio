@@ -8,7 +8,7 @@ Conferências de projeto, feitas no Altium Designer. Nada foi montado nem medido
 | Hierarquia | 5 folhas filhas, 0 problemas |
 | Esquemático contra a placa | componentes, footprints, redes e pinos iguais |
 
-A pinagem de todos os componentes ainda não foi comparada pino a pino com os datasheets. D8 (SM712), J4 (U.FL) e J8 (Qwiic) devem ser conferidos antes da fabricação.
+A pinagem de todos os componentes ainda não foi comparada pino a pino com os datasheets. J8 (Qwiic) foi conferido com o desenho da JST. D8 (SM712) e J4 (U.FL) devem ser conferidos antes da fabricação.
 
 ## Avisos do ERC
 

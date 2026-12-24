@@ -46,10 +46,11 @@ Sugestão: ASA, que resiste melhor ao sol, ou PETG. Camada de 0,2 mm e 4 períme
 2. Prenda as duas alavancas com os pinos e cole a membrana por dentro.
 3. Aperte os prensa-cabos e o conector da antena.
 4. Cole o suporte da bateria no fundo, ainda sem a célula.
-5. Parafuse a placa e encaixe o cabo da antena em J4. **Ligue a antena antes de energizar.**
-6. Passe os cabos e ligue os bornes: SOL em J3, CHUVA em J7, SOLO em J6 e SONDA em J5.
-7. Confira a polaridade do plugue da bateria, coloque a célula e encaixe em J2.
-8. Assente o cordão na canaleta e feche a tampa.
+5. Se for usar o Qwiic (J8), encaixe o plugue antes de parafusar a placa: a parede fica perto e tem um rebaixo só para dobrar os fios.
+6. Parafuse a placa e encaixe o cabo da antena em J4. **Ligue a antena antes de energizar.**
+7. Passe os cabos e ligue os bornes: SOL em J3, CHUVA em J7, SOLO em J6 e SONDA em J5.
+8. Confira a polaridade do plugue da bateria, coloque a célula e encaixe em J2.
+9. Assente o cordão na canaleta e feche a tampa.
 
 Com a tampa aberta, dá para usar o USB-C e tocar RESET e BOOT pelas alavancas.
 

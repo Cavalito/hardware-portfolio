@@ -73,6 +73,7 @@ def base():
     for dy, dz in [(0, 0)] + [(3 * a, 2.6 * b) for a, b in ((1, 0), (-1, 0), (.5, 1), (-.5, 1), (.5, -1), (-.5, -1))]:
         c -= cilx(SHT[1] + dy, VENT_Z + dz, 1.0, X1 - 1, X1 + 5)
     c -= cilx(SHT[1], VENT_Z, 6.2, X1 - 1, X1 + 0.6)          # assento da membrana adesiva de 12 mm
+    c -= bloco(X1 - 1, X1 + 1.6, 17.5, 26.5, -3, 13)           # rebaixo para dobrar os fios do plugue Qwiic
     # aba contra chuva sobre a ventilação (o lado dos cabos fica para baixo)
     viseira = bloco(X1 + 2.9, X1 + 9.4, SHT[1] - 9, SHT[1] + 10, ZP, 13) - bloco(X1 + 2, X1 + 7.4, SHT[1] - 10, SHT[1] + 8, ZP + 2, 11)
     c += viseira - prisma(0, 4, ZP - 9, ZR + 9)
@@ -163,7 +164,7 @@ def pecas():
         o[n], o[n + 'm'], o[n + 't'] = (c, 'verdeborne'), (t, 'metal'), (p, 'metal')
     o['J1'] = (bloco(-0.6, 6.8, 27.25 - 4.47, 27.25 + 4.47, 0, 3.2) - bloco(-1, 5, 27.25 - 4.1, 27.25 + 4.1, .4, 2.8), 'metal'); o['J1l'] = (bloco(0.4, 5.5, 27.25 - 3.3, 27.25 + 3.3, 1.2, 1.95), 'preto')
     o['J2'] = (bloco(0.2, 7.8, 15.85, 21.75, 0, 4.8) - bloco(0, 6, 16.6, 21, .7, 4.1), 'branco')
-    o['J8'] = (bloco(44.9, 49.2, 19.0, 25.0, 0, 2.95) - bloco(44, 48, 19.6, 24.4, .6, 2.4), 'branco')
+    o['J8'] = (bloco(45.22, 49.47, 19.0, 25.0, 0, 2.95) - bloco(46.4, 50, 19.6, 24.4, .6, 2.4), 'branco')
     for n, x, y in (('SW1', 18.5, 34.6), ('SW2', 35.5, 43.0)): o[n] = (bloco(x - 2.6, x + 2.6, y - 2.6, y + 2.6, -PT - 1.15, -PT), 'metal'); o[n + 'b'] = (cil(x, y, 1.0, -PT - 1.5, -PT - 1.15), 'preto')
     for r in csv.DictReader(open(CSV, encoding='utf-8-sig')):
         d, f = r['Designator'], r['Footprint']
